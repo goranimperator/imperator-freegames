@@ -111,11 +111,12 @@ immediately, even with the daily check switched off.
 
 State lives in
 `~/Library/Application Support/Imperator FreeGames/state.json`: the IDs already
-seen, capped at the 50 most recent per platform and 200 for giveaways. The first
-fetch after a fresh install seeds that list silently, so installing the app does
-not fire a notification for every game already on offer. The giveaways list
-seeds the same way when a state file from before giveaways existed has none, so
-an upgrade does not announce every open giveaway at once.
+seen. It remembers up to 50 per platform and 200 giveaways, counting those still
+on offer, which it never forgets even when there are more of them than that. Each
+list seeds silently the first time the app sees it. A fresh install does not announce every game already on
+offer, and neither does an upgrade from a version that had no giveaways list. A
+platform with nothing free yet is still counted as seen, so its first game later
+is announced.
 
 ## Build from source
 

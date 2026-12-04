@@ -18,15 +18,13 @@ final class GameStore: ObservableObject {
     private let feedURL = "https://www.imperatordeals.com/data/free_games_giveaways.json"
     private let stateURL: URL
     private var seenIds: [String: [String]] = [:]
-    private var isInitialFetch: Bool
 
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let appDir = appSupport.appendingPathComponent("Imperator FreeGames")
         try? FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
         stateURL = appDir.appendingPathComponent("state.json")
-        isInitialFetch = true
-        isInitialFetch = !loadState()
+        loadState()
     }
 
     func fetch() async {
@@ -42,14 +40,15 @@ final class GameStore: ObservableObject {
             // the seen ids as they are, the same as for a failed request.
             guard feed.freeGames != nil || feed.giveaways != nil else { return }
 
-            var found = FeedDiff.apply(feed, to: &seenIds)
+            // A fresh install, or a list this state has never seen, seeds silently
+            // inside FeedDiff: nothing here needs to know it is the first fetch.
+            let found = FeedDiff.apply(feed, to: &seenIds)
 
-            // A section the feed lacks keeps what is on screen.
+            // A section the feed lacks keeps what is on screen, and so does a
+            // platform the section does not list: unknown, not empty. FeedDiff
+            // leaves that platform's seen ids alone for the same reason.
             if let section = feed.freeGames {
-                self.platforms = Platform.allCases.compactMap { platform in
-                    guard let games = section.platforms[platform.rawValue], !games.isEmpty else { return nil }
-                    return (platform, games)
-                }
+                self.platforms = FeedItem.platforms(from: section, keeping: platforms)
             }
             if let section = feed.giveaways {
                 self.giveaways = section.games
@@ -57,19 +56,11 @@ final class GameStore: ObservableObject {
             self.items = FeedItem.merged(platforms: platforms, giveaways: giveaways)
             self.lastFetched = Date()
 
-            // No state file means this is the very first fetch: record what is
-            // free and announce none of it. Giveaways seed themselves in FeedDiff.
-            if isInitialFetch { found.freeGames = [] }
-
             if !found.freeGames.isEmpty || !found.giveaways.isEmpty {
                 hasUnread = true
                 newGameIds.formUnion(found.freeGames.map { FeedItem.free($0.0, $0.1).newKey })
                 newGameIds.formUnion(found.giveaways.map { FeedItem.giveaway($0).newKey })
                 NotificationManager.shared.showNotifications(freeGames: found.freeGames, giveaways: found.giveaways)
-            }
-
-            if isInitialFetch {
-                isInitialFetch = false
             }
 
             saveState()
@@ -83,16 +74,11 @@ final class GameStore: ObservableObject {
         newGameIds.removeAll()
     }
 
-    private func loadState() -> Bool {
-        guard FileManager.default.fileExists(atPath: stateURL.path) else { return false }
-        do {
-            let data = try Data(contentsOf: stateURL)
-            let state = try JSONDecoder().decode(PersistedState.self, from: data)
-            seenIds = state.seen
-            return true
-        } catch {
-            return false
-        }
+    private func loadState() {
+        guard FileManager.default.fileExists(atPath: stateURL.path),
+              let data = try? Data(contentsOf: stateURL),
+              let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
+        seenIds = state.seen
     }
 
     private func saveState() {

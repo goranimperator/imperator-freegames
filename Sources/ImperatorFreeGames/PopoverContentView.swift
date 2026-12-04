@@ -114,9 +114,7 @@ struct PopoverContentView: View {
             Spacer()
 
             HoverButton {
-                if let url = URL(string: "https://www.imperatordeals.com/free") {
-                    NSWorkspace.shared.open(url)
-                }
+                NSWorkspace.shared.open(StoreLink.listPage)
             } label: {
                 Text("Website")
                     .font(.caption)
@@ -269,7 +267,7 @@ struct FeedRowView: View {
                 title: giveaway.displayTitle,
                 isNew: store.newGameIds.contains(item.newKey),
                 price: giveaway.worthText,
-                details: [giveaway.platformText],
+                details: giveaway.details,
                 ends: giveaway.endsText,
                 description: nil,
                 image: giveaway.image,
@@ -310,7 +308,7 @@ struct FreebieRow: View {
             Button(action: open) {
                 (SigilIcon.externalLinkImage(size: 12).map(Image.init(nsImage:))
                     ?? Image(systemName: "arrow.up.right.square"))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppColors.onBrand)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(AppColors.brand)
@@ -338,7 +336,7 @@ struct FreebieRow: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
-                Color.white.opacity(0.06)
+                AppColors.picturePlaceholder
             }
         }
         .frame(width: 86, height: 40)
@@ -346,9 +344,7 @@ struct FreebieRow: View {
     }
 
     private func open() {
-        if let url = URL(string: url) {
-            NSWorkspace.shared.open(url)
-        }
+        NSWorkspace.shared.open(StoreLink.destination(url))
     }
 
     private var rowText: some View {
@@ -361,7 +357,7 @@ struct FreebieRow: View {
                 if isNew {
                     Text("NEW")
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(AppColors.onBrand)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 1)
                         .background(AppColors.badgeRed)

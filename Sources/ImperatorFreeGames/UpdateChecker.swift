@@ -8,9 +8,8 @@ import UserNotifications
 /// and compares its tag with the running version. That request, the free games
 /// feed and the game pictures are the app's only network traffic, and nothing
 /// goes with this one but the app's name and version as the User-Agent GitHub
-/// requires. A
-/// newer version shows as a row above the panel's footer and as one macOS
-/// notification per version; clicking either opens the release page.
+/// requires. A newer version shows as a row above the panel's footer and as one
+/// macOS notification per version; clicking either opens the release page.
 /// Installing stays manual, as the README's Install section describes: this
 /// app is not notarized, so it does not replace itself.
 ///

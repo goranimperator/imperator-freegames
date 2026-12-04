@@ -13,9 +13,6 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    /// Where the batch notification points: the page that lists both kinds.
-    private static let listURL = "https://www.imperatordeals.com/free"
-
     /// One thing to announce, whichever source it came from.
     private struct Item {
         let identifier: String
@@ -31,7 +28,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     func showNotifications(freeGames: [(Platform, FreeGame)], giveaways: [Giveaway]) {
         let items = freeGames.map { platform, game in
             Item(
-                identifier: "game-\(game.id)",
+                identifier: "game-\(platform.rawValue)-\(game.id)",
                 headline: "🎮 Free on \(platform.displayName)",
                 title: game.title,
                 price: game.regularPrice,
@@ -76,7 +73,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
             }
             content.body = parts.joined(separator: ", ")
             content.sound = .default
-            content.userInfo = ["url": Self.listURL]
+            content.userInfo = ["url": StoreLink.listPage.absoluteString]
 
             let request = UNNotificationRequest(
                 identifier: "games-batch-\(Date().timeIntervalSince1970)",
@@ -92,15 +89,16 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if let urlString = response.notification.request.content.userInfo["url"] as? String,
-           let url = URL(string: urlString) {
-            // An update notification carries a URL that came from a network
-            // response, so it goes through UpdateChecker's GitHub-only guard.
-            // Game notifications open their store pages as before.
+        if let urlString = response.notification.request.content.userInfo["url"] as? String {
+            // Every URL here came from a network response. An update notification
+            // goes through UpdateChecker's GitHub-only guard, which needs a URL
+            // to check. A game or giveaway goes straight to StoreLink, which takes
+            // the string itself: parsing it first would leave a string that does
+            // not parse as a click that does nothing.
             if response.notification.request.identifier.hasPrefix(UpdateChecker.notificationPrefix) {
-                UpdateChecker.open(url)
+                if let url = URL(string: urlString) { UpdateChecker.open(url) }
             } else {
-                NSWorkspace.shared.open(url)
+                NSWorkspace.shared.open(StoreLink.destination(urlString))
             }
         }
         completionHandler()
