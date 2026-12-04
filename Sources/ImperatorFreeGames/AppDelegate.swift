@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel = MenuBarPanel(
             content: PopoverContentView(quitAction: quitAction, refreshAction: refreshAction)
                 .environmentObject(gameStore),
-            width: 340
+            width: 360
         )
         // NSPopover highlights the status item it is anchored to for as long as
         // it is attached, which is where the rounded backing behind the icon

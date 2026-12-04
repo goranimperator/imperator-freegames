@@ -22,7 +22,7 @@ struct PopoverContentView: View {
             Divider()
             footerView
         }
-        .frame(width: 340)
+        .frame(width: 360)
         // The surface itself is MenuBarPanel's NSVisualEffectView on the system
         // `.popover` material, which is what makes this read like every other
         // menu bar popup. Brandbook 6.1's tint goes over it, and nothing here
@@ -54,9 +54,9 @@ struct PopoverContentView: View {
 
     @ViewBuilder
     private var gameListView: some View {
-        if store.platforms.isEmpty && !store.isLoading {
+        if store.platforms.isEmpty && store.giveaways.isEmpty && !store.isLoading {
             emptyStateView
-        } else if store.platforms.isEmpty && store.isLoading {
+        } else if store.platforms.isEmpty && store.giveaways.isEmpty && store.isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 200)
         } else {
@@ -64,6 +64,9 @@ struct PopoverContentView: View {
                 LazyVStack(spacing: 16) {
                     ForEach(store.platforms, id: \.0) { platform, games in
                         PlatformSectionView(platform: platform, games: games)
+                    }
+                    if !store.giveaways.isEmpty {
+                        GiveawaySectionView(giveaways: store.giveaways)
                     }
                 }
                 .padding(16)
@@ -76,7 +79,9 @@ struct PopoverContentView: View {
             // brandbook tint has to be restated here rather than inherited.
             .scrollContentBackground(.hidden)
             .background(Color.black.opacity(0.15))
-            .frame(maxHeight: 380)
+            // 556 puts a full panel at 720 pt: the header, the two update rows,
+            // the footer and the dividers add up to 164 pt around the list.
+            .frame(maxHeight: 556)
         }
     }
 
@@ -102,7 +107,7 @@ struct PopoverContentView: View {
             Spacer()
 
             HoverButton {
-                if let url = URL(string: "https://www.goranimperator.com/free-games") {
+                if let url = URL(string: "https://www.imperatordeals.com/free") {
                     NSWorkspace.shared.open(url)
                 }
             } label: {
@@ -222,42 +227,143 @@ struct PlatformSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(platform.displayName.uppercased())
-                    .font(.system(.body, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("\(games.count)")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .frame(width: 18, height: 18)
-                    .background(AppColors.badgeRed)
-                    .clipShape(Circle())
-            }
+            SectionHeader(title: platform.displayName, count: games.count)
 
-            ForEach(games) { game in
-                GameRowView(game: game, platform: platform)
+            // A thin line between rows, not around them, at half strength so it
+            // reads lighter than the panel's own dividers. Zero spacing here, so
+            // the rows' own padding is all the air on each side of it.
+            VStack(spacing: 0) {
+                ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
+                    if index > 0 { Divider().opacity(0.5) }
+                    GameRowView(game: game)
+                }
             }
         }
     }
 
 }
 
+/// Giveaways from GamerPower, after the platform sections. The server has
+/// already dropped any that duplicate a free game above, so a title appears once.
+struct GiveawaySectionView: View {
+    let giveaways: [Giveaway]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Giveaways", count: giveaways.count)
+
+            VStack(spacing: 0) {
+                ForEach(Array(giveaways.enumerated()), id: \.element.id) { index, giveaway in
+                    if index > 0 { Divider().opacity(0.5) }
+                    GiveawayRowView(giveaway: giveaway)
+                }
+            }
+        }
+    }
+}
+
+struct SectionHeader: View {
+    let title: String
+    let count: Int
+
+    var body: some View {
+        HStack {
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text("\(count)")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 struct GameRowView: View {
     @EnvironmentObject var store: GameStore
     let game: FreeGame
-    let platform: Platform
-
-    @State private var isHovered = false
 
     var body: some View {
+        FreebieRow(
+            title: game.title,
+            isNew: store.newGameIds.contains(game.id),
+            price: game.regularPrice,
+            details: [game.year.map(String.init), game.developer].compactMap { $0 },
+            ends: game.endsText,
+            description: game.description,
+            url: game.url
+        )
+    }
+}
+
+struct GiveawayRowView: View {
+    @EnvironmentObject var store: GameStore
+    let giveaway: Giveaway
+
+    var body: some View {
+        FreebieRow(
+            title: giveaway.displayTitle,
+            isNew: store.newGameIds.contains(GameStore.newKey(for: giveaway)),
+            price: giveaway.worthText,
+            details: [giveaway.platformText],
+            ends: giveaway.endsText,
+            description: nil,
+            url: giveaway.url
+        )
+    }
+}
+
+/// One row of either kind: title and NEW pill, then the price it was, the
+/// details and the end date, then an optional description.
+/// Clicking it opens the store page in the browser.
+struct FreebieRow: View {
+    let title: String
+    let isNew: Bool
+    let price: String?
+    let details: [String]
+    let ends: String?
+    let description: String?
+    let url: String
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            rowText
+            // Centred against the whole row, whatever number of lines the text
+            // takes, so it sits at the same height whether a row has an end
+            // date and a description or only a price.
+            // A plain Button, not HoverButton: no hover effect on the rows, so
+            // this stays at full strength instead of dimming to 45% at rest.
+            Button(action: open) {
+                Text("Claim")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(AppColors.brand)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+    }
+
+    private func open() {
+        if let url = URL(string: url) {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private var rowText: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
-                Text(game.title)
-                    .font(.system(.body, weight: .medium))
+                Text(title)
+                    .font(.system(size: 10, weight: .medium))
                     .lineLimit(1)
 
-                if store.newGameIds.contains(game.id) {
+                if isNew {
                     Text("NEW")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.white)
@@ -271,44 +377,41 @@ struct GameRowView: View {
             }
 
             HStack(spacing: 4) {
-                if let price = game.regularPrice {
+                if let price {
                     Text("was \(price)")
                         .foregroundStyle(AppColors.badgeRed)
                 }
-                if let year = game.year {
-                    Text("·").foregroundStyle(.quaternary)
-                    Text(String(year))
-                        .foregroundStyle(.secondary)
-                }
-                if let dev = game.developer {
-                    Text("·").foregroundStyle(.quaternary)
-                    Text(dev)
+                ForEach(Array(details.enumerated()), id: \.offset) { index, detail in
+                    if price != nil || index > 0 {
+                        Text("·").foregroundStyle(.quaternary)
+                    }
+                    Text(detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                if let ends {
+                    if price != nil || !details.isEmpty {
+                        Text("·").foregroundStyle(.quaternary)
+                    }
+                    // The lighter red, not AppColors.brand: #A01818 is close to
+                    // unreadable on the panel's grey material. fixedSize keeps the
+                    // date whole when a long developer name has to give way.
+                    Text(ends)
+                        .foregroundStyle(AppColors.badgeRed)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
-            .font(.caption)
+            .font(.system(size: 9))
 
-            if let desc = game.description, !desc.isEmpty {
-                Text(desc)
-                    .font(.caption)
+            if let description, !description.isEmpty {
+                Text(description)
+                    .font(.system(size: 9))
                     .foregroundStyle(.tertiary)
                     .lineLimit(2)
             }
         }
-        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isHovered ? AppColors.brand.opacity(0.1) : Color.clear)
-        )
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .onTapGesture {
-            if let url = URL(string: game.url) {
-                NSWorkspace.shared.open(url)
-            }
-        }
     }
 }
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-Imperator FreeGames: a native macOS menu bar app (Swift/SwiftUI, SPM) that polls `https://www.goranimperator.com/data/free-games.json` every 30 minutes, shows free games in a menu bar panel, sends desktop notifications for new games, and displays a red badge dot on the menu bar icon. Once a day it also checks GitHub for a newer release of itself.
+Imperator FreeGames: a native macOS menu bar app (Swift/SwiftUI, SPM) that polls `https://www.imperatordeals.com/data/free_games_giveaways.json` every 30 minutes, shows free games and giveaways in a menu bar panel, sends desktop notifications for new games, and displays a red badge dot on the menu bar icon. Once a day it also checks GitHub for a newer release of itself.
 
 ## Build & Run
 
@@ -68,7 +68,11 @@ AppDelegate (NSStatusItem + MenuBarPanel + Timer)
 ```
 
 **Key design decisions:**
-- `GameStore` persists seen game IDs to `~/Library/Application Support/Imperator FreeGames/state.json` with FIFO 50 per platform
+- `GameStore` persists seen game IDs to `~/Library/Application Support/Imperator FreeGames/state.json` with FIFO 50 per platform and 200 for giveaways (GamerPower often lists more than 50, and ids trimmed below the feed size come back as new and notify again every 30 minutes)
+- **The feed is the merged file from `imperator-deals`: ITAD free games plus GamerPower giveaways, already deduped by the server. The app never calls ITAD or GamerPower, and never dedupes.** ITAD needs an API key that cannot ship in a public binary, and a second dedupe would drift from the server's. A game that shows up twice is a server bug, fix it there. Use the final URL: `goranimperator.com/data/free-games.json` 308-redirects to a page that returns HTML, which silently emptied every installed app from the migration until this feed replaced it
+- `FeedResponse` decodes each section on its own and `Lossy` drops a malformed row instead of failing the array, so one bad giveaway or a missing section never blanks the panel. A response with neither section is treated as a failed fetch. Giveaway ids live under the `"giveaways"` key of `seen`, next to the platform keys, so old state files still load; a missing key is how a first sight is told from a quiet day, and `FeedDiff` seeds it silently
+- `FeedDiff.apply` is pure (feed and seen in, new items and updated seen out) so it can be tested without a network. Keep it free of UI and `UserNotifications`
+- Giveaway titles drop the store tag (`(Steam) Key Giveaway`) and `PC, ` is stripped from the platform; end dates are shown as written ("2026-12-04 23:59:00" has no time zone, so it is never parsed)
 - First fetch after fresh install seeds seenIds without triggering notifications (`isInitialFetch` flag)
 - `newGameIds` accumulates with `formUnion` and clears on `markAsRead()` when the panel opens
 - Badge dot is an NSView subview on the status bar button, not a SwiftUI overlay
@@ -96,7 +100,8 @@ This app follows the **Imperator Apps BrandBook** (separate repo: `imperator-app
 - **HoverButton** pattern: opacity 0.45→1.0, `.easeInOut(duration: 0.2)`
 - **Toggle spec**: `.switch` style, `.scaleEffect(0.55)`, `.tint(AppColors.brand)`, `.labelsHidden()`. No `.frame`: the switch is 54x24pt on macOS 27, so 0.55 gives 29.7x13.2 and a frame only adds invisible padding
 - **No custom hover cursor anywhere**: every element keeps the macOS default arrow, the same as System Settings. Never push `NSCursor.pointingHand` and never add a `.cursor()` helper back
-- **Panel**: 340pt wide, `.black.opacity(0.15)` tint over the `.popover` material
+- **Panel**: 360pt wide, up to 720pt tall (the list scrolls at 556pt, and header, update rows, footer and dividers add 164pt around it), `.black.opacity(0.15)` tint over the `.popover` material. Brandbook 5 says 340pt wide; this app is wider on purpose, so a row fits its Claim button and its end date
+- **Rows**: no hover background, a thin divider at half opacity between rows, and the title at 10pt medium with everything else on the row at 9pt. The row's Claim button is a plain `Button` at full strength, not a `HoverButton`. Brandbook 23 asks for a row hover background and a dimming hover button; both are deliberate deviations here
 - **No blue anywhere**: all accent colors are brand red (#A01818) or badge red (#D93333)
 - **About panel copyright**: `© 1986-\(currentYear)`, computed from `Calendar`, never a hardcoded end year
 

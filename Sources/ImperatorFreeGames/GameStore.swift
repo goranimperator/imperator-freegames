@@ -4,12 +4,16 @@ import Combine
 @MainActor
 final class GameStore: ObservableObject {
     @Published var platforms: [(Platform, [FreeGame])] = []
+    @Published var giveaways: [Giveaway] = []
     @Published var hasUnread = false
     @Published var lastFetched: Date?
     @Published var newGameIds: Set<String> = []
     @Published var isLoading = false
 
-    private let feedURL = "https://www.goranimperator.com/data/free-games.json"
+    /// The merged feed imperator-deals writes. The old goranimperator.com URL
+    /// 308-redirects to a page that returns HTML, so the app pointed there saw no
+    /// games at all; this is the file itself, with no redirect to depend on.
+    private let feedURL = "https://www.imperatordeals.com/data/free_games_giveaways.json"
     private let stateURL: URL
     private var seenIds: [String: [String]] = [:]
     private var isInitialFetch: Bool
@@ -32,36 +36,33 @@ final class GameStore: ObservableObject {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
             let feed = try JSONDecoder().decode(FeedResponse.self, from: data)
+            // JSON, but neither section: not the feed. Keep what is on screen and
+            // the seen ids as they are, the same as for a failed request.
+            guard feed.freeGames != nil || feed.giveaways != nil else { return }
 
-            var discoveredNewGames: [(Platform, FreeGame)] = []
-            var allPlatforms: [(Platform, [FreeGame])] = []
+            var found = FeedDiff.apply(feed, to: &seenIds)
 
-            for platform in Platform.allCases {
-                let games = feed.platforms[platform.rawValue] ?? []
-                if !games.isEmpty {
-                    allPlatforms.append((platform, games))
-                }
-
-                let seen = Set(seenIds[platform.rawValue] ?? [])
-                for game in games {
-                    if !seen.contains(game.id) {
-                        discoveredNewGames.append((platform, game))
-                        seenIds[platform.rawValue, default: []].append(game.id)
-                    }
-                }
-
-                if let ids = seenIds[platform.rawValue], ids.count > 50 {
-                    seenIds[platform.rawValue] = Array(ids.suffix(50))
+            // A section the feed lacks keeps what is on screen.
+            if let section = feed.freeGames {
+                self.platforms = Platform.allCases.compactMap { platform in
+                    guard let games = section.platforms[platform.rawValue], !games.isEmpty else { return nil }
+                    return (platform, games)
                 }
             }
-
-            self.platforms = allPlatforms
+            if let section = feed.giveaways {
+                self.giveaways = section.games
+            }
             self.lastFetched = Date()
 
-            if !isInitialFetch && !discoveredNewGames.isEmpty {
+            // No state file means this is the very first fetch: record what is
+            // free and announce none of it. Giveaways seed themselves in FeedDiff.
+            if isInitialFetch { found.freeGames = [] }
+
+            if !found.freeGames.isEmpty || !found.giveaways.isEmpty {
                 hasUnread = true
-                newGameIds.formUnion(discoveredNewGames.map { $0.1.id })
-                NotificationManager.shared.showNotifications(for: discoveredNewGames)
+                newGameIds.formUnion(found.freeGames.map { $0.1.id })
+                newGameIds.formUnion(found.giveaways.map { Self.newKey(for: $0) })
+                NotificationManager.shared.showNotifications(freeGames: found.freeGames, giveaways: found.giveaways)
             }
 
             if isInitialFetch {
@@ -77,6 +78,12 @@ final class GameStore: ObservableObject {
     func markAsRead() {
         hasUnread = false
         newGameIds.removeAll()
+    }
+
+    /// The id a giveaway has in `newGameIds`. Prefixed so it can never be read
+    /// as the id of a free game.
+    static func newKey(for giveaway: Giveaway) -> String {
+        "giveaway:\(giveaway.id)"
     }
 
     private func loadState() -> Bool {

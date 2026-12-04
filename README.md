@@ -5,9 +5,9 @@
 <h1 align="center">Imperator FreeGames</h1>
 
 <p align="center">
-  A macOS menu bar watcher for game giveaways. It polls a public feed of games
-  that are currently free to keep on Steam, Epic and GOG, notifies you when a
-  new one shows up, and lists them all in a menu bar panel.
+  A macOS menu bar watcher for free games. It polls a public feed of games that
+  are free to keep on Steam, Epic and GOG, plus giveaways from other stores,
+  notifies you when a new one shows up, and lists them all in a menu bar panel.
 </p>
 
 ## Install
@@ -44,27 +44,37 @@ Two system integrations:
 
 | Integration | What it does |
 |-------------|--------------|
-| **Notifications** | On first launch the app asks for notification permission through `UNUserNotificationCenter`, for the free game alerts. The update alert uses the same grant. Decline it and everything still works: you lose the alerts, and keep the badge dot and the update row in the panel. |
+| **Notifications** | On first launch the app asks for notification permission through `UNUserNotificationCenter`, for the free game and giveaway alerts. The update alert uses the same grant. Decline it and everything still works: you lose the alerts, and keep the badge dot and the update row in the panel. |
 | **Open at Login** | The footer toggle calls `SMAppService.mainApp.register()`, which adds the app to Login Items in System Settings. Turning it off unregisters it. |
 
 The app makes two kinds of outbound HTTPS request, and nothing else:
 
 | Request | How often | What it sends |
 |---------|-----------|---------------|
-| The free games feed, `https://www.goranimperator.com/data/free-games.json` | Every 30 minutes | Nothing |
+| The free games feed, `https://www.imperatordeals.com/data/free_games_giveaways.json` | Every 30 minutes | Nothing |
 | The update check, `GET https://api.github.com/repos/goranimperator/imperator-freegames/releases/latest` | Once a day | The app's name and version as the User-Agent, which GitHub requires |
 
 No identifiers, no telemetry, no analytics, no account. The update check is on
 by default; turn it off with **Check for updates** in the panel, just above the
-footer.
-Clicking a game opens its store page in your default browser.
+footer. Clicking a game opens its store page in your default browser.
+
+The feed is one file that a server of mine fills every hour. It merges two
+sources, [IsThereAnyDeal](https://isthereanydeal.com) for 100% off games on
+Steam, Epic and GOG, and [GamerPower](https://www.gamerpower.com) for giveaways,
+and removes games that both list. The app reads that file and calls neither
+service itself.
 
 ## Use
 
-Click the menu bar icon to open the panel. Games are grouped by platform with
-a count per section; each row shows the title, the regular price it was before
-the giveaway, release year, developer and a short description. Click a row to
-open the store page.
+Click the menu bar icon to open the panel. It has one section per platform
+(Steam, Epic Games, GOG) for games that are free to keep, then a **Giveaways**
+section for offers from other stores. Each section shows how many it holds.
+
+Each row shows the title, the price it was before, and where it is free. Free
+games add release year and developer, and a short description when the store
+gives one. A row with a deadline ends with "Ends 2026-12-10". The **Claim**
+button on the right opens the store page, and so does a click anywhere on the
+row.
 
 A red dot on the menu bar icon means something new arrived since you last
 looked. Opening the panel clears it, and the new titles keep a red **NEW**
@@ -75,7 +85,7 @@ The footer holds the controls:
 | Control | What it does |
 |---------|--------------|
 | Open at Login | Register or unregister the login item |
-| Website | Open the full free-games page in a browser |
+| Website | Open the full list on imperatordeals.com |
 | About | Version, build and copyright panel |
 | Quit | Terminate the app |
 
@@ -99,9 +109,11 @@ immediately, even with the daily check switched off.
 
 State lives in
 `~/Library/Application Support/Imperator FreeGames/state.json`: the IDs already
-seen, capped at the 50 most recent per platform. The first fetch after a fresh
-install seeds that list silently, so installing the app does not fire a
-notification for every game already on offer.
+seen, capped at the 50 most recent per platform and 200 for giveaways. The first
+fetch after a fresh install seeds that list silently, so installing the app does
+not fire a notification for every game already on offer. The giveaways list
+seeds the same way when a state file from before giveaways existed has none, so
+an upgrade does not announce every open giveaway at once.
 
 ## Build from source
 
@@ -188,7 +200,8 @@ from `git rev-list --count HEAD` and is never edited by hand.
 | `Sources/ImperatorFreeGames/main.swift` | Entry point, `.accessory` activation policy |
 | `Sources/ImperatorFreeGames/AppDelegate.swift` | Status item, panel lifecycle, 30-minute timer, badge dot |
 | `Sources/ImperatorFreeGames/GameStore.swift` | Feed fetch, diff against seen IDs, state persistence |
-| `Sources/ImperatorFreeGames/Models.swift` | Feed and state types |
+| `Sources/ImperatorFreeGames/Models.swift` | Feed, game and giveaway types, and the text a row shows |
+| `Sources/ImperatorFreeGames/FeedDiff.swift` | Which games and giveaways in a fetch are new, and the seen ids to save |
 | `Sources/ImperatorFreeGames/NotificationManager.swift` | Notification authorization, delivery, click handling |
 | `Sources/ImperatorFreeGames/PopoverContentView.swift` | SwiftUI panel layout and controls |
 | `Sources/ImperatorFreeGames/MenuBarPanel.swift` | The panel surface: system popover material, 17.5pt corner, click and Escape dismissal |
