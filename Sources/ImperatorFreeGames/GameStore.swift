@@ -3,8 +3,10 @@ import Combine
 
 @MainActor
 final class GameStore: ObservableObject {
-    @Published var platforms: [(Platform, [FreeGame])] = []
-    @Published var giveaways: [Giveaway] = []
+    /// Everything on show, free games and giveaways in one list, newest first.
+    @Published var items: [FeedItem] = []
+    private var platforms: [(Platform, [FreeGame])] = []
+    private var giveaways: [Giveaway] = []
     @Published var hasUnread = false
     @Published var lastFetched: Date?
     @Published var newGameIds: Set<String> = []
@@ -52,6 +54,7 @@ final class GameStore: ObservableObject {
             if let section = feed.giveaways {
                 self.giveaways = section.games
             }
+            self.items = FeedItem.merged(platforms: platforms, giveaways: giveaways)
             self.lastFetched = Date()
 
             // No state file means this is the very first fetch: record what is
@@ -60,8 +63,8 @@ final class GameStore: ObservableObject {
 
             if !found.freeGames.isEmpty || !found.giveaways.isEmpty {
                 hasUnread = true
-                newGameIds.formUnion(found.freeGames.map { $0.1.id })
-                newGameIds.formUnion(found.giveaways.map { Self.newKey(for: $0) })
+                newGameIds.formUnion(found.freeGames.map { FeedItem.free($0.0, $0.1).newKey })
+                newGameIds.formUnion(found.giveaways.map { FeedItem.giveaway($0).newKey })
                 NotificationManager.shared.showNotifications(freeGames: found.freeGames, giveaways: found.giveaways)
             }
 
@@ -78,12 +81,6 @@ final class GameStore: ObservableObject {
     func markAsRead() {
         hasUnread = false
         newGameIds.removeAll()
-    }
-
-    /// The id a giveaway has in `newGameIds`. Prefixed so it can never be read
-    /// as the id of a free game.
-    static func newKey(for giveaway: Giveaway) -> String {
-        "giveaway:\(giveaway.id)"
     }
 
     private func loadState() -> Bool {

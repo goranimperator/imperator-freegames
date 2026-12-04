@@ -47,12 +47,13 @@ Two system integrations:
 | **Notifications** | On first launch the app asks for notification permission through `UNUserNotificationCenter`, for the free game and giveaway alerts. The update alert uses the same grant. Decline it and everything still works: you lose the alerts, and keep the badge dot and the update row in the panel. |
 | **Open at Login** | The footer toggle calls `SMAppService.mainApp.register()`, which adds the app to Login Items in System Settings. Turning it off unregisters it. |
 
-The app makes two kinds of outbound HTTPS request, and nothing else:
+The app makes three kinds of outbound HTTPS request, and nothing else:
 
 | Request | How often | What it sends |
 |---------|-----------|---------------|
 | The free games feed, `https://www.imperatordeals.com/data/free_games_giveaways.json` | Every 30 minutes | Nothing |
 | The update check, `GET https://api.github.com/repos/goranimperator/imperator-freegames/releases/latest` | Once a day | The app's name and version as the User-Agent, which GitHub requires |
+| The game pictures, from `assets.isthereanydeal.com` and `www.gamerpower.com` | When a row is drawn, then cached by macOS | Nothing of mine. Like any web request it shows your IP address to those two hosts |
 
 No identifiers, no telemetry, no analytics, no account. The update check is on
 by default; turn it off with **Check for updates** in the panel, just above the
@@ -62,19 +63,20 @@ The feed is one file that a server of mine fills every hour. It merges two
 sources, [IsThereAnyDeal](https://isthereanydeal.com) for 100% off games on
 Steam, Epic and GOG, and [GamerPower](https://www.gamerpower.com) for giveaways,
 and removes games that both list. The app reads that file and calls neither
-service itself.
+service's API. It does load each game's picture straight from their image
+servers, which is why those two hosts appear in the table above.
 
 ## Use
 
-Click the menu bar icon to open the panel. It has one section per platform
-(Steam, Epic Games, GOG) for games that are free to keep, then a **Giveaways**
-section for offers from other stores. Each section shows how many it holds.
+Click the menu bar icon to open the panel. It shows one list headed **Free
+games**, with the total on the right. The list mixes games that are free to keep
+on Steam, Epic and GOG with giveaways from other stores, newest first.
 
-Each row shows the title, the price it was before, and where it is free. Free
-games add release year and developer, and a short description when the store
-gives one. A row with a deadline ends with "Ends 2026-12-10". The **Claim**
-button on the right opens the store page, and so does a click anywhere on the
-row.
+Each row has the game's picture on the left, then the title, a red line with the
+price it was before and, when there is a deadline, "Ends 2026-12-10", and a grey
+line with the store and details. Free games add release year and developer, and
+a short description when the store gives one. The button with the arrow-out icon
+on the right opens the store page, and so does a click anywhere on the row.
 
 A red dot on the menu bar icon means something new arrived since you last
 looked. Opening the panel clears it, and the new titles keep a red **NEW**

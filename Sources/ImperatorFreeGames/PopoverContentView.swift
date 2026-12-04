@@ -54,19 +54,26 @@ struct PopoverContentView: View {
 
     @ViewBuilder
     private var gameListView: some View {
-        if store.platforms.isEmpty && store.giveaways.isEmpty && !store.isLoading {
+        if store.items.isEmpty && !store.isLoading {
             emptyStateView
-        } else if store.platforms.isEmpty && store.giveaways.isEmpty && store.isLoading {
+        } else if store.items.isEmpty && store.isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 200)
         } else {
             ScrollView {
-                LazyVStack(spacing: 16) {
-                    ForEach(store.platforms, id: \.0) { platform, games in
-                        PlatformSectionView(platform: platform, games: games)
-                    }
-                    if !store.giveaways.isEmpty {
-                        GiveawaySectionView(giveaways: store.giveaways)
+                // One list: free games and giveaways together, under one heading
+                // that counts them all. Lazy, so the pictures load as rows come
+                // into view. A thin line between rows, not around them, at half
+                // strength so it reads lighter than the panel's own dividers.
+                // Zero spacing, so the rows' own padding is all the air on each
+                // side of it.
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    SectionHeader(title: "Free games", count: store.items.count)
+                        .padding(.bottom, 8)
+
+                    ForEach(Array(store.items.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Divider().opacity(0.5) }
+                        FeedRowView(item: item)
                     }
                 }
                 .padding(16)
@@ -221,47 +228,6 @@ struct UpdateRow: View {
     }
 }
 
-struct PlatformSectionView: View {
-    let platform: Platform
-    let games: [FreeGame]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: platform.displayName, count: games.count)
-
-            // A thin line between rows, not around them, at half strength so it
-            // reads lighter than the panel's own dividers. Zero spacing here, so
-            // the rows' own padding is all the air on each side of it.
-            VStack(spacing: 0) {
-                ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
-                    if index > 0 { Divider().opacity(0.5) }
-                    GameRowView(game: game)
-                }
-            }
-        }
-    }
-
-}
-
-/// Giveaways from GamerPower, after the platform sections. The server has
-/// already dropped any that duplicate a free game above, so a title appears once.
-struct GiveawaySectionView: View {
-    let giveaways: [Giveaway]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Giveaways", count: giveaways.count)
-
-            VStack(spacing: 0) {
-                ForEach(Array(giveaways.enumerated()), id: \.element.id) { index, giveaway in
-                    if index > 0 { Divider().opacity(0.5) }
-                    GiveawayRowView(giveaway: giveaway)
-                }
-            }
-        }
-    }
-}
-
 struct SectionHeader: View {
     let title: String
     let count: Int
@@ -279,43 +245,45 @@ struct SectionHeader: View {
     }
 }
 
-struct GameRowView: View {
+/// One row of the list. A free game says which store it is free on in its grey
+/// line, because the list has no per-store headings to say it for it.
+struct FeedRowView: View {
     @EnvironmentObject var store: GameStore
-    let game: FreeGame
+    let item: FeedItem
 
     var body: some View {
-        FreebieRow(
-            title: game.title,
-            isNew: store.newGameIds.contains(game.id),
-            price: game.regularPrice,
-            details: [game.year.map(String.init), game.developer].compactMap { $0 },
-            ends: game.endsText,
-            description: game.description,
-            url: game.url
-        )
+        switch item {
+        case .free(let platform, let game):
+            FreebieRow(
+                title: game.title,
+                isNew: store.newGameIds.contains(item.newKey),
+                price: game.regularPrice,
+                details: [platform.displayName, game.year.map(String.init), game.developer].compactMap { $0 },
+                ends: game.endsText,
+                description: game.description,
+                image: game.image,
+                url: game.url
+            )
+        case .giveaway(let giveaway):
+            FreebieRow(
+                title: giveaway.displayTitle,
+                isNew: store.newGameIds.contains(item.newKey),
+                price: giveaway.worthText,
+                details: [giveaway.platformText],
+                ends: giveaway.endsText,
+                description: nil,
+                image: giveaway.image,
+                url: giveaway.url
+            )
+        }
     }
 }
 
-struct GiveawayRowView: View {
-    @EnvironmentObject var store: GameStore
-    let giveaway: Giveaway
-
-    var body: some View {
-        FreebieRow(
-            title: giveaway.displayTitle,
-            isNew: store.newGameIds.contains(GameStore.newKey(for: giveaway)),
-            price: giveaway.worthText,
-            details: [giveaway.platformText],
-            ends: giveaway.endsText,
-            description: nil,
-            url: giveaway.url
-        )
-    }
-}
-
-/// One row of either kind: title and NEW pill, then the price it was, the
-/// details and the end date, then an optional description.
-/// Clicking it opens the store page in the browser.
+/// One row of either kind: the game's picture, then a column of text, then the
+/// button that opens the store page. The text is the title with a NEW pill, a
+/// red line with the price it was and the end date, a grey line with the store
+/// and details, and an optional description. Clicking anywhere on the row opens
+/// the store page too.
 struct FreebieRow: View {
     let title: String
     let isNew: Bool
@@ -323,31 +291,58 @@ struct FreebieRow: View {
     let details: [String]
     let ends: String?
     let description: String?
+    let image: String?
     let url: String
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 10) {
+            artwork
             rowText
             // Centred against the whole row, whatever number of lines the text
             // takes, so it sits at the same height whether a row has an end
             // date and a description or only a price.
             // A plain Button, not HoverButton: no hover effect on the rows, so
             // this stays at full strength instead of dimming to 45% at rest.
+            // Icon only, so the tooltip and the VoiceOver label say what it does,
+            // in the same words. If the inline SVG ever fails to decode, a system
+            // symbol stands in: an empty label would leave the row with no button
+            // at all.
             Button(action: open) {
-                Text("Claim")
-                    .font(.system(size: 10, weight: .medium))
+                (SigilIcon.externalLinkImage(size: 12).map(Image.init(nsImage:))
+                    ?? Image(systemName: "arrow.up.right.square"))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 5)
                     .background(AppColors.brand)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
             }
             .buttonStyle(.plain)
+            .help("Open the store page")
+            .accessibilityLabel("Open the store page")
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
+    }
+
+    /// The game's own banner, as the feed gives it: three text lines tall, the
+    /// same corner radius as the button. ITAD and GamerPower both serve 2.14:1,
+    /// so 86x40 shows it whole. The grey block holds the slot while it loads,
+    /// and when a row has no usable image, so the text never shifts sideways.
+    private var artwork: some View {
+        // Only the two hosts the README names: see PictureURL.
+        AsyncImage(url: PictureURL.make(image)) { phase in
+            if let loaded = phase.image {
+                loaded
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                Color.white.opacity(0.06)
+            }
+        }
+        .frame(width: 86, height: 40)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
     private func open() {
@@ -376,33 +371,45 @@ struct FreebieRow: View {
                 Spacer()
             }
 
-            HStack(spacing: 4) {
-                if let price {
-                    Text("was \(price)")
-                        .foregroundStyle(AppColors.badgeRed)
-                }
-                ForEach(Array(details.enumerated()), id: \.offset) { index, detail in
-                    if price != nil || index > 0 {
-                        Text("·").foregroundStyle(.quaternary)
+            // The red line: what it was worth and, when there is a deadline, the
+            // end date next to it. With no price the date is the first red text
+            // and stands alone. The lighter red, not AppColors.brand: #A01818 is
+            // close to unreadable on the panel's grey material.
+            if price != nil || ends != nil {
+                HStack(spacing: 4) {
+                    if let price {
+                        Text("was \(price)")
+                            .foregroundStyle(AppColors.badgeRed)
                     }
-                    Text(detail)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                if let ends {
-                    if price != nil || !details.isEmpty {
-                        Text("·").foregroundStyle(.quaternary)
+                    if let ends {
+                        if price != nil {
+                            Text("·").foregroundStyle(.quaternary)
+                        }
+                        Text(ends)
+                            .foregroundStyle(AppColors.badgeRed)
+                            .lineLimit(1)
+                            .fixedSize()
                     }
-                    // The lighter red, not AppColors.brand: #A01818 is close to
-                    // unreadable on the panel's grey material. fixedSize keeps the
-                    // date whole when a long developer name has to give way.
-                    Text(ends)
-                        .foregroundStyle(AppColors.badgeRed)
-                        .lineLimit(1)
-                        .fixedSize()
                 }
+                .font(.system(size: 9))
             }
-            .font(.system(size: 9))
+
+            // The grey line: where it is free, and for free games the year and
+            // the developer. On a line of its own, so a long name can only
+            // truncate itself.
+            if !details.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(Array(details.enumerated()), id: \.offset) { index, detail in
+                        if index > 0 {
+                            Text("·").foregroundStyle(.quaternary)
+                        }
+                        Text(detail)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .font(.system(size: 9))
+            }
 
             if let description, !description.isEmpty {
                 Text(description)
