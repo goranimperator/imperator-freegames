@@ -10,6 +10,10 @@
   notifies you when a new one shows up, and lists them all in a menu bar panel.
 </p>
 
+<p align="center">
+  <img src="Resources/screenshot.png" width="360" alt="The Imperator FreeGames menu bar panel, listing free games and giveaways with pictures">
+</p>
+
 ## Install
 
 Download the latest zip from [Releases](https://github.com/goranimperator/imperator-freegames/releases),
@@ -212,7 +216,7 @@ from `git rev-list --count HEAD` and is never edited by hand.
 | `Sources/ImperatorFreeGames/UpdateChecker.swift` | Daily GitHub release check, update row state, one notification per version |
 | `Sources/ImperatorFreeGames/AppColors.swift` | Brand colours |
 | `Sources/ImperatorFreeGames/SigilIcon.swift` | Inline SVG icons rendered as template images |
-| `Resources/` | `Info.plist`, app icon, sigil source vector |
+| `Resources/` | `Info.plist`, app icon, panel screenshot for this README, sigil source vector |
 
 A SwiftPM executable with no dependencies. `LSUIElement` is true, so there is no
 Dock icon and no menu -- the status item is the entire interface. Because
