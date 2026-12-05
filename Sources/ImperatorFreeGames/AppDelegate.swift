@@ -65,8 +65,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // it exposes neither for adjustment. See MenuBarPanel for the
         // measurements, taken off Control Centre's Wi-Fi panel.
         panel = MenuBarPanel(
-            content: PopoverContentView(quitAction: quitAction, refreshAction: refreshAction)
-                .environmentObject(gameStore),
+            content: PopoverContentView(
+                quitAction: quitAction,
+                refreshAction: refreshAction,
+                layoutChanged: { [weak self] in self?.panel.refit() }
+            )
+            .environmentObject(gameStore),
             width: 360
         )
         // NSPopover highlights the status item it is anchored to for as long as

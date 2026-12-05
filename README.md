@@ -60,8 +60,8 @@ The app makes three kinds of outbound HTTPS request, and nothing else:
 | The game pictures, from `assets.isthereanydeal.com` and `www.gamerpower.com` | When a row is drawn, then cached by macOS | Nothing of mine. Like any web request it shows your IP address to those two hosts |
 
 No identifiers, no telemetry, no analytics, no account. The update check is on
-by default; turn it off with **Check for updates** in the panel, just above the
-footer. Clicking a game opens its store page in your default browser.
+by default; turn it off with **Check for updates** under **UPDATES** in the panel,
+just above the footer. Clicking a game opens its store page in your default browser.
 
 The feed is one file that a server of mine fills every hour. It merges two
 sources, [IsThereAnyDeal](https://isthereanydeal.com) for 100% off games on
@@ -101,17 +101,19 @@ The refresh arrow in the header forces a fetch instead of waiting for the next
 ### Updates
 
 Once a day the app asks GitHub for the latest release and compares it with its
-own version. When a newer one is out, a row appears above the footer and macOS
+own version. When a newer one is out, the **UPDATES** section above the footer opens by itself and macOS
 shows one notification for that version. **Download** in the row, and a click on
 the notification, open the release page in your browser. Nothing installs by
 itself: download the zip and replace the app in `/Applications` the same way as
 the first install. The update is not notarized either, so Gatekeeper stops it
 again, and you run the `xattr` command again after each update.
 
-Two rows above the footer control the check: **Check for updates** turns the
-daily check on or off, and the row under it shows the last result, such as
-"Up to date" with the running version, next to **Check Now**, which checks
-immediately, even with the daily check switched off.
+The **UPDATES** section above the footer is folded by default. Open it for two
+rows: **Check for updates** turns the daily check on or off, and the row under it
+shows the last result, such as "Up to date" with the running version, next to
+**Check Now**, which checks immediately, even with the daily check switched off.
+When a newer release is out, the status line turns red and **Download** appears
+next to **Check Now**. The panel grows downward to make room.
 
 State lives in
 `~/Library/Application Support/Imperator FreeGames/state.json`: the IDs already

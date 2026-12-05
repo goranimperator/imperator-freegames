@@ -3,9 +3,9 @@ import ServiceManagement
 
 struct PopoverContentView: View {
     @EnvironmentObject var store: GameStore
-    @ObservedObject private var updates = UpdateChecker.shared
     let quitAction: () -> Void
     let refreshAction: () -> Void
+    let layoutChanged: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -13,16 +13,16 @@ struct PopoverContentView: View {
             Divider()
             gameListView
             Divider()
-            UpdateCheckRow()
-                .padding(16)
-            if let update = updates.available {
-                Divider()
-                UpdateRow(release: update)
-            }
+            UpdatesAccordion(layoutChanged: layoutChanged)
             Divider()
             footerView
         }
         .frame(width: 360)
+        // The content keeps its own height and hangs from the top. Without this
+        // it is squeezed into the old window while the accordion opens, so the
+        // list flashes shorter for one frame before the panel catches up.
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxHeight: .infinity, alignment: .top)
         // The surface itself is MenuBarPanel's NSVisualEffectView on the system
         // `.popover` material, which is what makes this read like every other
         // menu bar popup. Brandbook 6.1's tint goes over it, and nothing here
@@ -86,9 +86,12 @@ struct PopoverContentView: View {
             // brandbook tint has to be restated here rather than inherited.
             .scrollContentBackground(.hidden)
             .background(Color.black.opacity(0.15))
-            // 556 puts a full panel at 720 pt: the header, the two update rows,
-            // the footer and the dividers add up to 164 pt around the list.
-            .frame(maxHeight: 556)
+            // 594 puts a full panel at 720 pt with the UPDATES accordion
+            // collapsed: the header, the accordion's header, the footer and the
+            // dividers add up to 126 pt around the list. Opening the accordion
+            // adds its two rows below the list and the panel grows downward
+            // with its top edge fixed; the list keeps its height.
+            .frame(maxHeight: 594)
         }
     }
 
@@ -135,12 +138,75 @@ struct PopoverContentView: View {
     }
 }
 
-/// The last rows of the body, above the footer: the daily check's switch on
-/// one row, its last result and Check Now on the next, which runs even with the
-/// switch off because it is asked for. The app has no settings window, so this
-/// is where they live. Copied from imperator-hot-corners so every Imperator menu
-/// bar app shows the same two rows.
-struct UpdateCheckRow: View {
+/// The update checker's two rows behind an `UPDATES` accordion, collapsed, as the
+/// last band of the body above the footer divider (brandbook 7.4 and
+/// UPDATE-CHECKER.md). No animation: the panel resizes its window instantly, so an
+/// animated disclosure would stand the panel open around an empty gap. It opens
+/// itself once per launch when an update first appears, because this is the only
+/// place an available update shows when notifications are denied.
+struct UpdatesAccordion: View {
+    let layoutChanged: () -> Void
+
+    @ObservedObject private var updates = UpdateChecker.shared
+    @State private var expanded = false
+    @State private var autoExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                expanded.toggle()
+            } label: {
+                HStack {
+                    Text("Updates".uppercased())
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(updates.available == nil ? Color.secondary : AppColors.brand)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.top, 12.5)
+            .padding(.bottom, expanded ? 0 : 12.5)
+            .accessibilityLabel("Updates")
+            .accessibilityValue(expanded ? "expanded" : "collapsed")
+
+            if expanded {
+                UpdateRows(available: updates.available)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 13)
+            }
+        }
+        // Single-argument onChange: the two-argument form is macOS 14 only, and
+        // this app still deploys to 13.
+        .onChange(of: expanded) { _ in remeasure() }
+        .onChange(of: updates.status) { status in
+            if case .available = status, !autoExpanded {
+                autoExpanded = true
+                expanded = true
+            }
+            remeasure()
+        }
+    }
+
+    /// After the state has flipped and rendered, so the panel measures the body it
+    /// is about to show rather than the one it is leaving.
+    private func remeasure() {
+        DispatchQueue.main.async { layoutChanged() }
+    }
+}
+
+/// The daily check's switch on one row, its last result, Download when there is a
+/// newer release, and Check Now on the next. Check Now runs even with the switch
+/// off because it is asked for. The app has no settings window, so this is where
+/// they live. Installing stays manual: Download opens the release page.
+struct UpdateRows: View {
+    let available: UpdateChecker.Release?
     @ObservedObject private var updates = UpdateChecker.shared
     @AppStorage(UpdateChecker.enabledKey) private var checkForUpdates = true
     @State private var isHovered = false
@@ -160,8 +226,6 @@ struct UpdateCheckRow: View {
                     .scaleEffect(0.55, anchor: .trailing)
                     .tint(AppColors.brand)
                     .labelsHidden()
-                    // Single-argument onChange: the two-argument form is macOS
-                    // 14 only, and this app still deploys to 13.
                     .onChange(of: checkForUpdates) { on in
                         if on { UpdateChecker.shared.checkIfDue() }
                     }
@@ -170,12 +234,18 @@ struct UpdateCheckRow: View {
             .animation(.easeInOut(duration: 0.2), value: isHovered)
             .onHover { isHovered = $0 }
 
-            HStack {
+            HStack(spacing: 8) {
                 Text(status)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(available == nil ? Color.secondary : AppColors.brand)
                     .lineLimit(1)
                 Spacer()
+                if let available {
+                    HoverButton { UpdateChecker.open(available.page) } label: {
+                        Text("Download")
+                            .font(.caption)
+                    }
+                }
                 HoverButton { Task { await UpdateChecker.shared.check() } } label: {
                     Text("Check Now")
                         .font(.caption)
@@ -185,7 +255,7 @@ struct UpdateCheckRow: View {
         }
     }
 
-    /// The last result, with the running version.
+    /// The last result. A 360 pt row has no room for "you have X" as well.
     private var status: String {
         let current = UpdateChecker.currentVersion
         switch updates.status {
@@ -195,34 +265,6 @@ struct UpdateCheckRow: View {
         case .failed: return "Could not reach GitHub"
         case .available(let release): return "Version \(release.version) is available"
         }
-    }
-}
-
-/// Shown above the footer while a newer release is out. The button opens the
-/// release page; installing the update stays manual.
-struct UpdateRow: View {
-    let release: UpdateChecker.Release
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.system(size: 16))
-                .foregroundStyle(AppColors.brand)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Version \(release.version) is out")
-                    .font(.system(size: 12, weight: .medium))
-                Text("You have \(UpdateChecker.currentVersion)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            HoverButton { UpdateChecker.open(release.page) } label: {
-                Text("Download")
-                    .font(.caption)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 }
 

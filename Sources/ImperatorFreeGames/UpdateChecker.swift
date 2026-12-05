@@ -13,12 +13,13 @@ import UserNotifications
 /// Installing stays manual, as the README's Install section describes: this
 /// app is not notarized, so it does not replace itself.
 ///
-/// The switch and Check Now are UpdateCheckRow, in the panel just above the
-/// footer, because the app has no settings window. Ported from imperator-dockfolders' UpdateChecker, with two
-/// changes for this app: `ObservableObject` instead of `@Observable`, which is
-/// macOS 14 only while this app still deploys to 13, and no notification
-/// delegate of its own, because NotificationManager already is the delegate
-/// and routes update clicks back through `open(_:)`.
+/// The switch and Check Now are UpdateRows, behind the panel's UPDATES
+/// accordion above the footer, because the app has no settings window. Ported
+/// from imperator-dockfolders' UpdateChecker, with two changes for this app:
+/// `ObservableObject` instead of `@Observable`, which is macOS 14 only while
+/// this app still deploys to 13, and no notification delegate of its own,
+/// because NotificationManager already is the delegate and routes update
+/// clicks back through `open(_:)`.
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()

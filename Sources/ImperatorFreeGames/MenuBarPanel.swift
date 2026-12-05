@@ -137,6 +137,20 @@ final class MenuBarPanel: NSPanel {
         startMonitoring()
     }
 
+    /// Re-measures the content and keeps the top edge where it is, for a body
+    /// that grows or shrinks while the panel is open: the UPDATES accordion.
+    func refit() {
+        guard isVisible else { return }
+        host.layoutSubtreeIfNeeded()
+        let height = contentHeight?() ?? host.fittingSize.height
+        // One frame change, top edge fixed. setContentSize followed by
+        // setFrameTopLeftPoint is two steps, and the first grows the window
+        // upward for a frame.
+        let target = frameRect(forContentRect: NSRect(x: 0, y: 0, width: frame.width, height: height)).size
+        setFrame(NSRect(x: frame.minX, y: frame.maxY - target.height, width: target.width, height: target.height),
+                 display: true, animate: false)
+    }
+
     /// An override, so every `close()` in the app lands here and the monitors
     /// go with the panel. A `close(_:)` with a default argument would be a
     /// second method beside NSWindow's, and a plain `close()` call skips it.
