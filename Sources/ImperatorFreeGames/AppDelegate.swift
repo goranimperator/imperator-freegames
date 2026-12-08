@@ -71,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 layoutChanged: { [weak self] in self?.panel.refit() }
             )
             .environmentObject(gameStore),
-            width: 360
+            width: 400
         )
         // NSPopover highlights the status item it is anchored to for as long as
         // it is attached, which is where the rounded backing behind the icon
@@ -80,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // outside, on Escape, or on the status item's own second click.
         panel.onClose = { [weak self] in
             self?.statusItem.button?.isHighlighted = false
+            ZoomPreview.shared.hide()
         }
     }
 

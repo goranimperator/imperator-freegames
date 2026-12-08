@@ -17,7 +17,7 @@ struct PopoverContentView: View {
             Divider()
             footerView
         }
-        .frame(width: 360)
+        .frame(width: 400)
         // The content keeps its own height and hangs from the top. Without this
         // it is squeezed into the old window while the accordion opens, so the
         // list flashes shorter for one frame before the panel catches up.
@@ -259,7 +259,7 @@ struct UpdateRows: View {
         }
     }
 
-    /// The last result. A 360 pt row has no room for "you have X" as well.
+    /// The last result. A 400 pt row has no room for "you have X" as well.
     private var status: String {
         let current = UpdateChecker.currentVersion
         switch updates.status {
@@ -323,11 +323,10 @@ struct FeedRowView: View {
     }
 }
 
-/// One row of either kind: the game's picture, then a column of text, then the
-/// button that opens the store page. The text is the title with a NEW pill, a
-/// red line with the price it was and the end date, a grey line with the store
-/// and details, and an optional description. Clicking anywhere on the row opens
-/// the store page too.
+/// One row of either kind: the game's picture, then a column of text. The text
+/// is the title with a NEW pill, a red line with the price it was and the end
+/// date, a grey line with the store and details, and an optional description.
+/// Clicking anywhere on the row opens the store page; there is no button.
 struct FreebieRow: View {
     let title: String
     let isNew: Bool
@@ -342,36 +341,21 @@ struct FreebieRow: View {
         HStack(alignment: .center, spacing: 10) {
             artwork
             rowText
-            // Centred against the whole row, whatever number of lines the text
-            // takes, so it sits at the same height whether a row has an end
-            // date and a description or only a price.
-            // A plain Button, not HoverButton: no hover effect on the rows, so
-            // this stays at full strength instead of dimming to 45% at rest.
-            // Icon only, so the tooltip and the VoiceOver label say what it does,
-            // in the same words. If the inline SVG ever fails to decode, a system
-            // symbol stands in: an empty label would leave the row with no button
-            // at all.
-            Button(action: open) {
-                (SigilIcon.externalLinkImage(size: 12).map(Image.init(nsImage:))
-                    ?? Image(systemName: "arrow.up.right.square"))
-                    .foregroundStyle(AppColors.onBrand)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(AppColors.brand)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-            }
-            .buttonStyle(.plain)
-            .help("Open the store page")
-            .accessibilityLabel("Open the store page")
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
+        // No button on the row, so the row is the control. Without these a
+        // screen reader reads text and offers nothing to press.
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Opens the store page")
+        .help("Open the store page")
     }
 
     /// The game's own banner, as the feed gives it: three text lines tall, the
-    /// same corner radius as the button. ITAD and GamerPower both serve 2.14:1,
+    /// rounded at 6 pt. ITAD and GamerPower both serve 2.14:1,
     /// so 86x40 shows it whole. The grey block holds the slot while it loads,
     /// and when a row has no usable image, so the text never shifts sideways.
     private var artwork: some View {
@@ -387,6 +371,10 @@ struct FreebieRow: View {
         }
         .frame(width: 86, height: 40)
         .clipShape(RoundedRectangle(cornerRadius: 6))
+        // The pointer on the thumbnail shows it larger beside it (ZoomPreview).
+        // Behind the picture and never takes a click. A row with no usable
+        // picture has nothing bigger to show, so it gets no zoom.
+        .background(ZoomHover(url: PictureURL.make(image)))
     }
 
     private func open() {

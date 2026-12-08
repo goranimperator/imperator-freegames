@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="Resources/screenshot.png" width="360" alt="The Imperator FreeGames menu bar panel, listing free games and giveaways with pictures">
+  <img src="Resources/screenshot.png" width="400" alt="The Imperator FreeGames menu bar panel, listing free games and giveaways with pictures">
 </p>
 
 ## Install
@@ -57,7 +57,7 @@ The app makes three kinds of outbound HTTPS request, and nothing else:
 |---------|-----------|---------------|
 | The free games feed, `https://www.imperatordeals.com/data/free_games_giveaways.json` | Every 30 minutes | Nothing |
 | The update check, `GET https://api.github.com/repos/goranimperator/imperator-freegames/releases/latest` | Once a day | The app's name and version as the User-Agent, which GitHub requires |
-| The game pictures, from `assets.isthereanydeal.com` and `www.gamerpower.com` | When a row is drawn, then cached by macOS | Nothing of mine. Like any web request it shows your IP address to those two hosts |
+| The game pictures, from `assets.isthereanydeal.com` and `www.gamerpower.com` | When a row is drawn, then cached by macOS; the zoomed copy is the same file | Nothing of mine. Like any web request it shows your IP address to those two hosts |
 
 No identifiers, no telemetry, no analytics, no account. The update check is on
 by default; turn it off with **Check for updates** under **UPDATES** in the panel,
@@ -79,8 +79,10 @@ on Steam, Epic and GOG with giveaways from other stores, newest first.
 Each row has the game's picture on the left, then the title, a red line with the
 price it was before and, when there is a deadline, "Ends 2026-12-10", and a grey
 line with the store and details. Free games add release year and developer, and
-a short description when the store gives one. The button with the arrow-out icon
-on the right opens the store page, and so does a click anywhere on the row.
+a short description when the store gives one. A click anywhere on the row opens
+the store page. Pointing at the picture shows it larger to the right of it, out
+to the end of the lines between the rows, like the zoom on imperatordeals.com. It
+leaves when the pointer does, when the list scrolls and when the panel closes.
 
 A red dot on the menu bar icon means something new arrived since you last
 looked. Opening the panel clears it, and the new titles keep a red **NEW**
@@ -214,6 +216,7 @@ from `git rev-list --count HEAD` and is never edited by hand.
 | `Sources/ImperatorFreeGames/NotificationManager.swift` | Notification authorization, delivery, click handling |
 | `Sources/ImperatorFreeGames/PopoverContentView.swift` | SwiftUI panel layout and controls |
 | `Sources/ImperatorFreeGames/MenuBarPanel.swift` | The panel surface: system popover material, 17.5pt corner, click and Escape dismissal |
+| `Sources/ImperatorFreeGames/ZoomPreview.swift` | The larger copy of a row's picture shown while the pointer is on its thumbnail |
 | `Sources/ImperatorFreeGames/AboutPanel.swift` | About panel |
 | `Sources/ImperatorFreeGames/UpdateChecker.swift` | Daily GitHub release check, update row state, one notification per version |
 | `Sources/ImperatorFreeGames/AppColors.swift` | Brand colours |
