@@ -221,6 +221,7 @@ from `git rev-list --count HEAD` and is never edited by hand.
 | `Sources/ImperatorFreeGames/UpdateChecker.swift` | Daily GitHub release check, update row state, one notification per version |
 | `Sources/ImperatorFreeGames/AppColors.swift` | Brand colours |
 | `Sources/ImperatorFreeGames/SigilIcon.swift` | Inline SVG icons rendered as template images |
+| `Sources/ImperatorFreeGames/StatusItemIcon.swift` | The menu bar and header glyph: the shared Imperator frame with a plus and two dots |
 | `Resources/` | `Info.plist`, app icon, panel screenshot for this README, sigil source vector |
 
 A SwiftPM executable with no dependencies. `LSUIElement` is true, so there is no

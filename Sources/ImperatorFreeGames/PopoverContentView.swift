@@ -32,9 +32,9 @@ struct PopoverContentView: View {
 
     private var headerView: some View {
         HStack(alignment: .center) {
-            if let nsImage = SigilIcon.gamepadImage(size: 16) {
-                Image(nsImage: nsImage)
-            }
+            Image(nsImage: StatusItemIcon.make(size: 16))
+                .renderingMode(.template)
+                .foregroundStyle(.primary)
             Text("Imperator FreeGames")
                 .font(.headline)
 

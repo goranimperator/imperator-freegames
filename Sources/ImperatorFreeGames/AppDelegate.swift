@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
 
-        button.image = SigilIcon.gamepadImage(size: 18)
+        button.image = StatusItemIcon.make()
         button.action = #selector(togglePopover)
         button.target = self
     }
