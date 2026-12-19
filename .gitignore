@@ -6,3 +6,4 @@ dist/
 *.app
 *.zip
 .claude/
+graphify-out/

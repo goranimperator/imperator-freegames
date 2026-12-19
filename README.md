@@ -78,11 +78,11 @@ on Steam, Epic and GOG with giveaways from other stores, newest first.
 
 Each row has the game's picture on the left, then the title, a red line with the
 price it was before and, when there is a deadline, "Ends 2026-12-10", and a grey
-line with the store and details. Free games add release year and developer, and
-a short description when the store gives one. A click anywhere on the row opens
-the store page. Pointing at the picture shows it larger to the right of it, out
-to the end of the lines between the rows, like the zoom on imperatordeals.com. It
-leaves when the pointer does, when the list scrolls and when the panel closes.
+line with the store and details. Free games add release year and developer. A
+click anywhere on the row opens the store page. Pointing at the picture shows it
+larger to the right of it, out to the end of the lines between the rows, like the
+zoom on imperatordeals.com. It leaves when the pointer does, when the list scrolls
+and when the panel closes.
 
 A red dot on the menu bar icon means something new arrived since you last
 looked. Opening the panel clears it, and the new titles keep a red **NEW**
@@ -97,8 +97,7 @@ The footer holds the controls:
 | About | Version, build and copyright panel |
 | Quit | Terminate the app |
 
-The refresh arrow in the header forces a fetch instead of waiting for the next
-30-minute tick.
+The list refreshes itself every 30 minutes; there is no refresh button.
 
 ### Updates
 
@@ -200,9 +199,22 @@ make release VERSION=1.0.0
 ```
 
 Requires the [GitHub CLI](https://cli.github.com) (`brew install gh`, then
-`gh auth login`). The working tree must be clean. Tags are plain semver
-(`v1.0.0`); the release title carries the app name. `CFBundleVersion` is set
-from `git rev-list --count HEAD` and is never edited by hand.
+`gh auth login`). Everything is checked before anything changes: a clean
+working tree, the branch `main`, a version `x.y.z` or `x.y.z.w` newer than the
+last tag, `gh` signed in, and neither the tag nor the release already there. The
+`check-version` and `release` targets live in `imperator.mk`, the release part
+every Imperator app shares. Tags are `v` plus the version (`v1.0.0`, or
+`v1.0.0.1` for a small fix); the release title carries the app name.
+`CFBundleVersion` is set from `git rev-list --count HEAD` and is never edited by
+hand.
+
+```bash
+make readme-screenshot
+```
+
+Replaces `Resources/screenshot.png` with the real panel, captured from its own
+window. The copy it starts posts no notifications and saves nothing. The terminal
+that runs it needs Screen Recording permission.
 
 ## Layout
 
@@ -220,9 +232,10 @@ from `git rev-list --count HEAD` and is never edited by hand.
 | `Sources/ImperatorFreeGames/AboutPanel.swift` | About panel |
 | `Sources/ImperatorFreeGames/UpdateChecker.swift` | Daily GitHub release check, update row state, one notification per version |
 | `Sources/ImperatorFreeGames/AppColors.swift` | Brand colours |
-| `Sources/ImperatorFreeGames/SigilIcon.swift` | Inline SVG icons rendered as template images |
 | `Sources/ImperatorFreeGames/StatusItemIcon.swift` | The menu bar and header glyph: the shared Imperator frame with a plus and two dots |
-| `Resources/` | `Info.plist`, app icon, panel screenshot for this README, sigil source vector |
+| `Resources/` | `Info.plist`, app icon, panel screenshot for this README |
+| `imperator.mk` | The release targets every Imperator app shares, copied from the brandbook |
+| `BRANDBOOK-EXCEPTIONS.md` | Deliberate deviations from the brandbook, read by its check |
 
 A SwiftPM executable with no dependencies. `LSUIElement` is true, so there is no
 Dock icon and no menu -- the status item is the entire interface. Because
@@ -235,18 +248,16 @@ The menu bar panel is drawn by the app, in `MenuBarPanel.swift`, rather than by
 draws is the one macOS uses in the menu bar: a binary stamped `sdk 27.0` gets a
 26.25pt squircle and one stamped `sdk 14.0` gets a 9.5pt circular corner.
 
-The target is the system's own menu bar panel. Control Centre's Wi-Fi panel,
-captured with `screencapture -o -l` and fitted on its bottom corner, measures
-17.50pt at 309 x 290 drawn points, rms 0.38, and fits a circle rather than a
-squircle. A plain titled window measures 17.25pt by the same method, so a menu
-bar panel carries a window corner, not a popover one.
+The target is the system's own menu bar panel. On macOS 27.3, Control Centre's
+Sound panel, captured with `screencapture -o -l` and read on its alpha
+silhouette, has a continuous corner of 16.75pt: test panels with continuous
+corners match it within 0.24px rms at that radius, and no circular corner comes
+within 0.7px.
 
 `MenuBarPanel` is therefore a borderless `NSPanel` holding an
-`NSVisualEffectView` on the `.popover` material, with a circular layer corner.
-The constant is `18.25`, not `17.5`, because `NSVisualEffectView` blends its
-edge and draws about 0.75pt tighter than the radius it is given: at 17.5 this
-app's panel measured 16.75, at 18.25 it measures 17.50, which is the Wi-Fi panel
-exactly.
+`NSVisualEffectView` on the `.popover` material, with a continuous layer corner
+of 16.75pt. Captured the same way, this app's panel matches the system's within
+0.24px.
 
 There is no arrow and no open or close animation, because macOS 27 gives its own
 menu bar panels neither. The panel owns its own dismissal, a global click

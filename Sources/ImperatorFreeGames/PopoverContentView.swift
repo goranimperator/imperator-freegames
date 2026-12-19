@@ -4,7 +4,6 @@ import ServiceManagement
 struct PopoverContentView: View {
     @EnvironmentObject var store: GameStore
     let quitAction: () -> Void
-    let refreshAction: () -> Void
     let layoutChanged: () -> Void
 
     var body: some View {
@@ -30,23 +29,21 @@ struct PopoverContentView: View {
         .background(Color.black.opacity(0.15))
     }
 
+    /// Brand book 9.1: the glyph and the name, nothing else. No refresh button
+    /// and no "updated" time: the app fetches every 30 minutes by itself.
     private var headerView: some View {
         HStack(alignment: .center) {
             Image(nsImage: StatusItemIcon.make(size: 16))
                 .renderingMode(.template)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
+                // Brand book 9.1: the frame glyph is drawn 1pt inside its 16pt image on each side (measured on a capture);
+                // pulled out so it sits 16pt from the panel edge and 8pt from the
+                // name as drawn.
+                .padding(.horizontal, -1)
             Text("Imperator FreeGames")
                 .font(.headline)
 
             Spacer()
-
-            if let date = store.lastFetched {
-                Text(date, style: .relative)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-
-            RefreshButton(action: refreshAction, isLoading: store.isLoading)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -68,30 +65,34 @@ struct PopoverContentView: View {
                 // Zero spacing, so the rows' own padding is all the air on each
                 // side of it.
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    // A heading like UPDATES (7.4): 12pt below the divider and 12pt
+                    // above the first picture, the row's own gap making up the rest.
                     SectionHeader(title: "Free games", count: store.items.count)
-                        .padding(.bottom, 8)
+                        .padding(.bottom, 12 - FreebieRow.gap)
 
                     ForEach(Array(store.items.enumerated()), id: \.element.id) { index, item in
                         if index > 0 { Divider().opacity(0.5) }
                         FeedRowView(item: item)
                     }
                 }
-                .padding(16)
+                // Brand book 4.1: every band 16pt at the sides and 12pt above and
+                // below. Under the last row, the row's own gap makes up part of it.
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 12 - FreebieRow.gap)
             }
-            // Two things at once. An NSScrollView draws its own opaque
-            // background, which would paint a flat slab over the panel's
-            // material, so hide it. Hiding it then punches through the root
-            // background as well, and the list samples the raw material at
-            // rgb(95) while the header and footer sit at rgb(81), so the
-            // brandbook tint has to be restated here rather than inherited.
+            // An NSScrollView draws its own opaque background, which would paint
+            // a flat slab over the panel's material, so hide it. The root's
+            // brandbook tint then shows through as it does in every other band:
+            // a second tint here drew the list darker (rgb 86 against 99,
+            // measured 2026-12-19 on macOS 27).
             .scrollContentBackground(.hidden)
-            .background(Color.black.opacity(0.15))
-            // 594 puts a full panel at 720 pt with the UPDATES accordion
+            // 599 puts a full panel at 720 pt with the UPDATES accordion
             // collapsed: the header, the accordion's header, the footer and the
-            // dividers add up to 126 pt around the list. Opening the accordion
+            // dividers add up to 121 pt around the list. Opening the accordion
             // adds its two rows below the list and the panel grows downward
             // with its top edge fixed; the list keeps its height.
-            .frame(maxHeight: 594)
+            .frame(maxHeight: 599)
         }
     }
 
@@ -111,30 +112,33 @@ struct PopoverContentView: View {
     }
 
     private var footerView: some View {
-        HStack(spacing: 14) {
+        HStack {
             LaunchAtLoginToggle()
 
             Spacer()
 
-            HoverButton {
+            Button {
                 NSWorkspace.shared.open(StoreLink.listPage)
             } label: {
                 Text("Website")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
 
-            HoverButton { AboutPanel.show() } label: {
+            Button { AboutPanel.show() } label: {
                 Text("About")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
 
-            HoverButton(action: quitAction) {
+            Button(action: quitAction) {
                 Text("Quit")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
     }
 }
 
@@ -174,8 +178,8 @@ struct UpdatesAccordion: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 16)
-            .padding(.top, 12.5)
-            .padding(.bottom, expanded ? 0 : 12.5)
+            .padding(.top, 12)
+            .padding(.bottom, expanded ? 0 : 12)
             .accessibilityLabel("Updates")
             .accessibilityValue(expanded ? "expanded" : "collapsed")
 
@@ -183,7 +187,7 @@ struct UpdatesAccordion: View {
                 UpdateRows(available: updates.available)
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
-                    .padding(.bottom, 13)
+                    .padding(.bottom, 12)
             }
         }
         // Single-argument onChange: the two-argument form is macOS 14 only, and
@@ -213,10 +217,9 @@ struct UpdateRows: View {
     let available: UpdateChecker.Release?
     @ObservedObject private var updates = UpdateChecker.shared
     @AppStorage(UpdateChecker.enabledKey) private var checkForUpdates = true
-    @State private var isHovered = false
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             HStack {
                 Text("Check for updates")
                     .font(.caption)
@@ -234,9 +237,8 @@ struct UpdateRows: View {
                         if on { UpdateChecker.shared.checkIfDue() }
                     }
             }
-            .opacity(isHovered ? 1.0 : 0.45)
-            .animation(.easeInOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
+            // The switch keeps a 24pt layout height; the row is held to 16 (7.2).
+            .frame(height: 16)
 
             HStack(spacing: 8) {
                 Text(status)
@@ -245,15 +247,17 @@ struct UpdateRows: View {
                     .lineLimit(1)
                 Spacer()
                 if let available {
-                    HoverButton { UpdateChecker.open(available.page) } label: {
+                    Button { UpdateChecker.open(available.page) } label: {
                         Text("Download")
                             .font(.caption)
                     }
+                    .buttonStyle(PressedButtonStyle())
                 }
-                HoverButton { Task { await UpdateChecker.shared.check() } } label: {
+                Button { Task { await UpdateChecker.shared.check() } } label: {
                     Text("Check Now")
                         .font(.caption)
                 }
+                .buttonStyle(PressedButtonStyle())
                 .disabled(updates.status == .checking)
             }
         }
@@ -279,11 +283,11 @@ struct SectionHeader: View {
     var body: some View {
         HStack {
             Text(title.uppercased())
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
             Spacer()
             Text("\(count)")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
     }
@@ -304,7 +308,6 @@ struct FeedRowView: View {
                 price: game.regularPrice,
                 details: [platform.displayName, game.year.map(String.init), game.developer].compactMap { $0 },
                 ends: game.endsText,
-                description: game.description,
                 image: game.image,
                 url: game.url
             )
@@ -315,7 +318,6 @@ struct FeedRowView: View {
                 price: giveaway.worthText,
                 details: giveaway.details,
                 ends: giveaway.endsText,
-                description: nil,
                 image: giveaway.image,
                 url: giveaway.url
             )
@@ -325,7 +327,8 @@ struct FeedRowView: View {
 
 /// One row of either kind: the game's picture, then a column of text. The text
 /// is the title with a NEW pill, a red line with the price it was and the end
-/// date, a grey line with the store and details, and an optional description.
+/// date, and a grey line with the store and details. The feed's description is
+/// not shown on the row; the notification still carries it as its body.
 /// Clicking anywhere on the row opens the store page; there is no button.
 struct FreebieRow: View {
     let title: String
@@ -333,16 +336,48 @@ struct FreebieRow: View {
     let price: String?
     let details: [String]
     let ends: String?
-    let description: String?
     let image: String?
     let url: String
 
+    /// The type on a row, all of it on the brand book's scale (3.2): the title at
+    /// 13pt like the names on every row (Imperator CRT Overlay's presets), the red
+    /// and grey lines at 10pt, the size of `.caption`, the book's small text in rows.
+    private static let titleSize: CGFloat = 13
+    private static let lineSize: CGFloat = 10
+    private static let lineSpacing: CGFloat = 3
+
+    /// The space between a row's picture and the line above or below it: the 8pt
+    /// the brand book keeps between the parts of a row (7.5). Padding inside the
+    /// row, so a click in the gap still opens the store page.
+    static let gap: CGFloat = 8
+
+    /// The text column with all three lines, as SwiftUI lays them out. SwiftUI
+    /// rounds a line's ascent and its descent up to whole points separately, so
+    /// 13pt is 13 + 3 and 10pt is 10 + 3: 16 + 13 + 13 with the two 3pt gaps,
+    /// 48pt (measured with NSHostingView.fittingSize on 2026-12-19, macOS 27;
+    /// rounding the sum instead gives 46 and leaves the picture short). The
+    /// picture takes this height on every row, so a row that lacks a line keeps
+    /// the same picture and its text sits centred beside it.
+    static let pictureHeight: CGFloat = {
+        func line(_ size: CGFloat) -> CGFloat {
+            let font = NSFont.systemFont(ofSize: size)
+            return ceil(font.ascender) + ceil(-font.descender) + ceil(font.leading)
+        }
+        return line(titleSize) + 2 * line(lineSize) + 2 * lineSpacing
+    }()
+
+    /// ITAD and GamerPower both serve 460 x 215 banners, so this width shows the
+    /// whole picture at the height above.
+    static let pictureWidth: CGFloat = (pictureHeight * 460 / 215).rounded()
+
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        // 8pt between the picture and the text, as between every part of a row
+        // (brand book 7.5). Centred, so the text sits on the picture's middle.
+        HStack(alignment: .center, spacing: 8) {
             artwork
             rowText
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, Self.gap)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
@@ -354,10 +389,10 @@ struct FreebieRow: View {
         .help("Open the store page")
     }
 
-    /// The game's own banner, as the feed gives it: three text lines tall, the
-    /// rounded at 6 pt. ITAD and GamerPower both serve 2.14:1,
-    /// so 86x40 shows it whole. The grey block holds the slot while it loads,
-    /// and when a row has no usable image, so the text never shifts sideways.
+    /// The game's own banner, as the feed gives it: as tall as the three text
+    /// lines beside it, rounded at 6 pt, wide enough to show the whole banner.
+    /// The grey block holds the slot while it loads, and when a row has no usable
+    /// image, so the text never shifts sideways.
     private var artwork: some View {
         // Only the two hosts the README names: see PictureURL.
         AsyncImage(url: PictureURL.make(image)) { phase in
@@ -369,7 +404,7 @@ struct FreebieRow: View {
                 AppColors.picturePlaceholder
             }
         }
-        .frame(width: 86, height: 40)
+        .frame(width: Self.pictureWidth, height: Self.pictureHeight)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // The pointer on the thumbnail shows it larger beside it (ZoomPreview).
         // Behind the picture and never takes a click. A row with no usable
@@ -382,15 +417,15 @@ struct FreebieRow: View {
     }
 
     private var rowText: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Self.lineSpacing) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: Self.titleSize))
                     .lineLimit(1)
 
                 if isNew {
                     Text("NEW")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(AppColors.onBrand)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 1)
@@ -413,7 +448,8 @@ struct FreebieRow: View {
                     }
                     if let ends {
                         if price != nil {
-                            Text("·").foregroundStyle(.quaternary)
+                            // Grey on both lines, the colour of the grey line's text.
+                            Text("·").foregroundStyle(.secondary)
                         }
                         Text(ends)
                             .foregroundStyle(AppColors.badgeRed)
@@ -421,7 +457,7 @@ struct FreebieRow: View {
                             .fixedSize()
                     }
                 }
-                .font(.system(size: 9))
+                .font(.system(size: Self.lineSize))
             }
 
             // The grey line: where it is free, and for free games the year and
@@ -431,21 +467,15 @@ struct FreebieRow: View {
                 HStack(spacing: 4) {
                     ForEach(Array(details.enumerated()), id: \.offset) { index, detail in
                         if index > 0 {
-                            Text("·").foregroundStyle(.quaternary)
+                            // Grey on both lines, the colour of this line's text.
+                            Text("·").foregroundStyle(.secondary)
                         }
                         Text(detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
-                .font(.system(size: 9))
-            }
-
-            if let description, !description.isEmpty {
-                Text(description)
-                    .font(.system(size: 9))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(2)
+                .font(.system(size: Self.lineSize))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -454,24 +484,25 @@ struct FreebieRow: View {
 
 struct LaunchAtLoginToggle: View {
     @State private var isEnabled = SMAppService.mainApp.status == .enabled
-    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        // Brand book 7.2: 8pt from the label to the drawn switch. Scaled from its
+        // centre, the switch left 12pt of its 54pt layout box empty on the
+        // label's side and drew the gap at 19pt.
+        HStack(spacing: 8) {
             Text("Open at Login")
                 .font(.caption)
                 .lineLimit(1)
                 .fixedSize()
             Toggle("", isOn: $isEnabled)
                 .toggleStyle(.switch)
-                .scaleEffect(0.55)
+                .scaleEffect(0.55, anchor: .leading)
                 .tint(AppColors.brand)
                 .labelsHidden()
         }
         .foregroundStyle(.primary)
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
+        // The switch keeps a 24pt layout height; the row is held to 16 (7.2).
+        .frame(height: 16)
         // Single-argument onChange: the two-argument form the brandbook shows is
         // macOS 14 only, and this app still deploys to 13.
         .onChange(of: isEnabled) { newValue in
@@ -488,46 +519,12 @@ struct LaunchAtLoginToggle: View {
     }
 }
 
-struct HoverButton<Label: View>: View {
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            label()
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
-    }
-}
-
-struct RefreshButton: View {
-    let action: () -> Void
-    let isLoading: Bool
-    @State private var isHovered = false
-    @State private var rotation: Double = 0
-
-    var body: some View {
-        Button {
-            action()
-            withAnimation(.interpolatingSpring(stiffness: 60, damping: 8)) {
-                rotation += 360
-            }
-        } label: {
-            if let nsImage = SigilIcon.refreshImage(size: 14) {
-                Image(nsImage: nsImage)
-                    .rotationEffect(.degrees(rotation))
-            }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
-        .disabled(isLoading)
+/// Brand book 7.1: full opacity at rest, 0.7 only while pressed. No hover state
+/// anywhere: no tint, no dimming, no animation.
+struct PressedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.primary)
+            .opacity(configuration.isPressed ? 0.7 : 1.0)
     }
 }

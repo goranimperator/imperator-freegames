@@ -17,11 +17,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.set(0, forKey: "AppleAccentColor")
         ProcessInfo.processInfo.setValue("Imperator FreeGames", forKey: "processName")
 
+        // `make readme-screenshot` starts a second copy with --open-panel. That copy
+        // opens the panel once the feed is in, prints its window number for
+        // `screencapture -l`, and changes nothing: no notifications, no saved
+        // state, no update check, no timer.
+        let openPanel = CommandLine.arguments.contains("--open-panel")
+        GameStore.isEphemeral = openPanel
+
         gameStore = GameStore()
 
         setupStatusItem()
         setupPanel()
         observeUnread()
+
+        if openPanel {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                await self.gameStore.fetch()
+                self.showPanel()
+                // The pictures load after the rows appear.
+                try? await Task.sleep(for: .seconds(2))
+                print("panel-window \(self.panel.windowNumber)")
+                fflush(stdout)
+            }
+            return
+        }
 
         NotificationManager.shared.requestAuthorization()
         UpdateChecker.shared.start()
@@ -51,13 +71,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let quitAction = {
             NSApplication.shared.terminate(nil)
         }
-        let store = gameStore!
-        let refreshAction: () -> Void = {
-            Task {
-                await store.fetch()
-            }
-        }
-
         // A MenuBarPanel rather than an NSPopover. macOS 27 draws its own menu
         // bar panels as plain rounded rectangles with a 17.5 pt corner, no
         // arrow and no animation, and an NSPopover draws none of that: 26.25 pt
@@ -67,7 +80,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel = MenuBarPanel(
             content: PopoverContentView(
                 quitAction: quitAction,
-                refreshAction: refreshAction,
                 layoutChanged: { [weak self] in self?.panel.refit() }
             )
             .environmentObject(gameStore),

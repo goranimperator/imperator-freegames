@@ -17,8 +17,8 @@ import SwiftUI
 final class ZoomPreview {
     static let shared = ZoomPreview()
 
-    /// The feeds ship banners at 460 x 215, and the 86 x 40 thumbnail is the
-    /// same 2.14:1, so the height follows from the width.
+    /// The feeds ship banners at 460 x 215, and the row's thumbnail is the same
+    /// 2.14:1 (FreebieRow.pictureWidth), so the height follows from the width.
     private static let aspect: CGFloat = 215.0 / 460.0
     private static let gap: CGFloat = 16
     private static let edge: CGFloat = 8

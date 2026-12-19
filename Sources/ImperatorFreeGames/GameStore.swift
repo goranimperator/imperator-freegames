@@ -8,9 +8,12 @@ final class GameStore: ObservableObject {
     private var platforms: [(Platform, [FreeGame])] = []
     private var giveaways: [Giveaway] = []
     @Published var hasUnread = false
-    @Published var lastFetched: Date?
     @Published var newGameIds: Set<String> = []
     @Published var isLoading = false
+
+    /// Set by --open-panel: the screenshot copy fetches and shows the feed, but
+    /// posts no notifications and saves no state, so the installed app is untouched.
+    static var isEphemeral = false
 
     /// The merged feed imperator-deals writes. The old goranimperator.com URL
     /// 308-redirects to a page that returns HTML, so the app pointed there saw no
@@ -54,16 +57,17 @@ final class GameStore: ObservableObject {
                 self.giveaways = section.games
             }
             self.items = FeedItem.merged(platforms: platforms, giveaways: giveaways)
-            self.lastFetched = Date()
 
             if !found.freeGames.isEmpty || !found.giveaways.isEmpty {
                 hasUnread = true
                 newGameIds.formUnion(found.freeGames.map { FeedItem.free($0.0, $0.1).newKey })
                 newGameIds.formUnion(found.giveaways.map { FeedItem.giveaway($0).newKey })
-                NotificationManager.shared.showNotifications(freeGames: found.freeGames, giveaways: found.giveaways)
+                if !Self.isEphemeral {
+                    NotificationManager.shared.showNotifications(freeGames: found.freeGames, giveaways: found.giveaways)
+                }
             }
 
-            saveState()
+            if !Self.isEphemeral { saveState() }
         } catch {
             // Silently fail, retry next interval
         }

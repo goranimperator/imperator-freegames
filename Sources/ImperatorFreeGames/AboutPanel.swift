@@ -61,7 +61,19 @@ final class AboutPanel {
 }
 
 struct AboutView: View {
-    @State private var isLinkHovered = false
+    /// The bundle's own icon, loaded by name rather than through
+    /// `NSApp.applicationIconImage`. That property returns an empty image in an
+    /// LSUIElement app, and an empty image in SwiftUI is not a 64pt blank: the
+    /// view takes no space at all, so the panel lays out short with no icon and
+    /// no gap where one should be.
+    private static var iconImage: NSImage {
+        if let named = NSImage(named: "AppIcon") { return named }
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let fromFile = NSImage(contentsOf: url) {
+            return fromFile
+        }
+        return NSApp.applicationIconImage
+    }
 
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -76,10 +88,11 @@ struct AboutView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if let nsImage = SigilIcon.headerImage(size: 64) {
-                Image(nsImage: nsImage)
-                    .interpolation(.high)
-            }
+            // Brand book 10.3: the app's icon, never the sigil.
+            Image(nsImage: Self.iconImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 64, height: 64)
 
             Text("Imperator FreeGames")
                 .font(.headline)
@@ -92,16 +105,17 @@ struct AboutView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
 
-            Text("goranimperator.com")
-                .font(.caption)
-                .foregroundStyle(AppColors.brand)
-                .underline(isLinkHovered)
-                .onHover { isLinkHovered = $0 }
-                .onTapGesture {
-                    if let url = URL(string: "https://www.goranimperator.com") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
+            // Brand book 10.3: grey like the version line, never red, never
+            // underlined, no hover. A Button, not a Link: a Link turns the pointer
+            // into a pointing hand, and 7.16 keeps the system arrow.
+            Button {
+                NSWorkspace.shared.open(URL(string: "https://www.goranimperator.com")!)
+            } label: {
+                Text("www.goranimperator.com")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(PressedButtonStyle())
         }
         .padding(24)
         .frame(width: 300, height: 260)
