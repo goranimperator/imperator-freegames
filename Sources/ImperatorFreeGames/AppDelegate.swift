@@ -134,9 +134,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showPanel() {
         guard let button = statusItem.button else { return }
+        LaunchAtLogin.shared.refresh()
         panel.show(from: button)
         button.isHighlighted = true
         gameStore.markAsRead()
-        NSApp.activate(ignoringOtherApps: true)
+        // Active and key, or AppKit draws the switches in their inactive grey and
+        // Escape goes to the app in front (brandbook 6.1).
+        NSApp.activate()
+        panel.makeKey()
     }
 }

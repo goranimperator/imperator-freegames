@@ -29,7 +29,7 @@ Signing uses the self-signed `Imperator Dev` identity (`CODESIGN_IDENTITY ?= Imp
 otool -l "build/Imperator FreeGames.app/Contents/MacOS/ImperatorFreeGames" | awk '/LC_BUILD_VERSION/,/^$/' | grep -E "minos|sdk"
 ```
 
-Expect `minos 13.0` and `sdk` equal to the installed SDK (`27.2` when this was written), never equal to `minos`. The manifest is `swift-tools-version:6.4` with `swiftSettings: [.swiftLanguageMode(.v5)]`, so Swift 6 language mode is off; migrating it is a separate job.
+Expect `minos 27.3` and `sdk` equal to the installed SDK (`27.3` when this was written); once Xcode moves past 27.3, never equal to `minos`. The manifest is `swift-tools-version:6.4` with `swiftSettings: [.swiftLanguageMode(.v5)]`, so Swift 6 language mode is off; migrating it is a separate job.
 
 There are no tests. No linter. No CI. The verification loop is: build → run → visually confirm in the panel.
 
@@ -50,7 +50,7 @@ Tags are `v` plus the version (`v1.0.0`, or `v1.0.0.1` for a small fix). `check-
 - `Resources/AppIcon.png`, the README header, still matches `Resources/AppIcon.icns`. Nothing in the build touches it, so a new icon leaves it stale. Regenerate in the same commit: `iconutil -c iconset Resources/AppIcon.icns -o /tmp/ic.iconset && cp /tmp/ic.iconset/icon_256x256.png Resources/AppIcon.png`. It renders at 256 physical pixels, so do not downscale to 128.
 - No stale app name, binary name, or repo slug anywhere: `git ls-files | grep -v AppIcon | xargs grep -ln "<old name>"`.
 - The Layout table lists every file in `Sources/ImperatorFreeGames/`.
-- The requirements block matches `platforms:` in `Package.swift` (macOS 13) and the arch the binary actually is (arm64).
+- The requirements block matches `platforms:` in `Package.swift` (macOS 27.3) and the arch the binary actually is (arm64).
 - Command blocks match the current Makefile targets.
 
 Verify the header against what GitHub serves, not the local file: `curl -sSL https://raw.githubusercontent.com/goranimperator/imperator-freegames/main/Resources/AppIcon.png`.

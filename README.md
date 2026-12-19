@@ -32,8 +32,7 @@ carry curly quotes or a non-breaking space, and `xattr` then answers "No such
 file". A build fetched with `gh` or `curl` carries no quarantine flag and starts
 without the dialog.
 
-Requires macOS 13 or later, Apple silicon. Built and tested on macOS 27 only --
-older versions are expected to work but have not been verified.
+Requires macOS 27.3 or later, Apple silicon. Built and tested on macOS 27.3.
 
 Install at your own risk. The app is not notarized and carries no Apple
 Developer signature, so macOS cannot vouch for it. It is provided as is, with no
@@ -153,24 +152,18 @@ login-item registration on update. Fine for local iteration, wrong for a
 release.
 
 Building needs Swift 6.4 or later, because `Package.swift` declares
-`swift-tools-version:6.4`. That is a build requirement only; the app itself
-still runs on macOS 13.
+`swift-tools-version:6.4`. The app itself requires macOS 27.3.
 
 ### Why the build passes a linker flag
 
 AppKit decides which generation of a control to draw from the `sdk` field in the
 binary's `LC_BUILD_VERSION`, and SwiftPM fills that field from `platforms:`
-rather than from the SDK it compiled against. Left alone, a package pinned to
-macOS 13 would ship macOS 13 era controls on every system, so the Open at Login
-switch would be a narrow track with a round knob instead of the wide capsule
-with an oval knob that macOS 27 draws.
-
-Raising `platforms:` would fix the drawing and lock out every Mac below macOS
-27, so the Makefile stamps the SDK through the linker instead and leaves the
-minimum alone:
+rather than from the SDK it compiled against. Left alone, the stamp would stay at
+the minimum and stop following Xcode upgrades, so the Makefile stamps the
+installed SDK through the linker, separately from the macOS 27.3 minimum:
 
 ```bash
-swift build -c release -Xlinker -platform_version -Xlinker macos -Xlinker 13.0 -Xlinker "$(xcrun --sdk macosx --show-sdk-version)"
+swift build -c release -Xlinker -platform_version -Xlinker macos -Xlinker 27.3 -Xlinker "$(xcrun --sdk macosx --show-sdk-version)"
 ```
 
 Check the result on any build:
@@ -179,9 +172,9 @@ Check the result on any build:
 otool -l "build/Imperator FreeGames.app/Contents/MacOS/ImperatorFreeGames" | awk '/LC_BUILD_VERSION/,/^$/' | grep -E "minos|sdk"
 ```
 
-It has to print `minos 13.0` and `sdk` equal to the installed SDK (`27.2` at the
-time of writing). If `sdk` matches `minos`, the app
-is drawing the old controls.
+It has to print `minos 27.3` and `sdk` equal to the installed SDK (`27.3` at the
+time of writing). Once Xcode moves past 27.3, an `sdk` that still matches `minos`
+means the app is drawing the old controls.
 
 ## Release
 

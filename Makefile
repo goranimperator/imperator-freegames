@@ -12,18 +12,15 @@ ZIP         = $(DIST)/Imperator-FreeGames-$(VERSION).zip
 CODESIGN_IDENTITY ?= Imperator Dev
 
 # The GitHub release notes; `make release` comes from imperator.mk.
-RELEASE_NOTES = Menu bar watcher for free games on Steam, Epic and GOG, plus giveaways from other stores. Polls one public JSON feed every 30 minutes, notifies on new titles and lists them in a menu bar panel where a click on a row opens its store page. Once a day it checks GitHub for a newer release and says so in the panel and in one notification; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch and every update: choose Done, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
+RELEASE_NOTES = Menu bar watcher for free games on Steam, Epic and GOG, plus giveaways from other stores. Polls one public JSON feed every 30 minutes, notifies on new titles and lists them in a menu bar panel where a click on a row opens its store page. Once a day it checks GitHub for a newer release and says so in the panel and in one notification; updating is still by hand. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch and every update: choose Done, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
 
 # AppKit picks which generation of a control to draw from the `sdk` field in the
 # binary's LC_BUILD_VERSION. SwiftPM stamps that field from `platforms:` in
-# Package.swift, not from the SDK it compiled against, so a manifest pinned to
-# macOS 13 ships macOS 13 era controls on any system: a narrow switch with a
-# round knob instead of the wide capsule with an oval knob that macOS 27 draws.
-#
-# This app stays installable on macOS 13, so `platforms:` cannot be raised.
-# Stamp the real SDK through the linker instead: minimum stays MIN_MACOS, the
-# sdk field becomes whatever the installed SDK is.
-MIN_MACOS   = 13.0
+# Package.swift, not from the SDK it compiled against, so the stamp would stop
+# following Xcode upgrades. Stamp the installed SDK through the linker instead:
+# the minimum stays MIN_MACOS (27.3, as for every Imperator app), the sdk field
+# becomes whatever the installed SDK is.
+MIN_MACOS   = 27.3
 SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
 PLATFORM_STAMP = -Xlinker -platform_version -Xlinker macos -Xlinker $(MIN_MACOS) -Xlinker $(SDK_VERSION)
 

@@ -3,10 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "ImperatorFreeGames",
-    // Stays at macOS 13 so the public release keeps working on older systems.
-    // The SDK stamp that decides which generation of AppKit controls gets drawn
-    // is applied by the Makefile through -Xlinker -platform_version, not here.
-    platforms: [.macOS(.v13)],
+    // macOS 27.3, as for every Imperator app. The SDK stamp that decides which
+    // generation of AppKit controls gets drawn is applied by the Makefile
+    // through -Xlinker -platform_version, not here.
+    platforms: [.macOS("27.3")],
     targets: [
         .executableTarget(
             name: "ImperatorFreeGames",
