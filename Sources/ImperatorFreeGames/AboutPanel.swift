@@ -7,7 +7,7 @@ final class AboutPanel {
 
     static func show() {
         if let existing = panel, existing.isVisible {
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
             existing.makeKeyAndOrderFront(nil)
             return
         }
@@ -54,7 +54,7 @@ final class AboutPanel {
 
         // Ordering front is not enough from an .accessory app: without the
         // activation the panel comes up behind whatever the user was in.
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         self.panel = panel
     }

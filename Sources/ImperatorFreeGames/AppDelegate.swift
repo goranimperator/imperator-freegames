@@ -140,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         gameStore.markAsRead()
         // Active and key, or AppKit draws the switches in their inactive grey and
         // Escape goes to the app in front (brandbook 6.1).
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         panel.makeKey()
     }
 }
