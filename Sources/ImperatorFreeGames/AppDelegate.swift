@@ -80,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel = MenuBarPanel(
             content: PopoverContentView(
                 quitAction: quitAction,
-                layoutChanged: { [weak self] in self?.panel.refit() }
+                layoutChanged: { [weak self] in self?.panel.layoutChanged() }
             )
             .environmentObject(gameStore),
             width: 400

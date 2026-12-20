@@ -182,7 +182,9 @@ enum FeedItem: Identifiable {
 /// Not narrowed to a list of hosts: ITAD can return a direct store
 /// address as well as its own itad.link, and a store missing from a list would
 /// be a dead click.
-enum StoreLink {
+///
+/// Nonisolated: a click on a notification reaches it off the main thread.
+nonisolated enum StoreLink {
     /// The full list on imperatordeals.com: the Website button, the summary
     /// notification and the fallback for a link that cannot be used.
     static let listPage = URL(string: "https://www.imperatordeals.com/free")!

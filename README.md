@@ -181,14 +181,14 @@ means the app is drawing the old controls.
 Build a zip without touching git or the remote:
 
 ```bash
-make dist VERSION=1.0.0
+make dist VERSION=x.y.z
 ```
 
-Cut a full release -- bumps `Info.plist`, commits, tags `v1.0.0`, pushes, and
+Cut a full release -- bumps `Info.plist`, commits, tags `vx.y.z`, pushes, and
 publishes a GitHub release with the zip attached:
 
 ```bash
-make release VERSION=1.0.0
+make release VERSION=x.y.z
 ```
 
 Requires the [GitHub CLI](https://cli.github.com) (`brew install gh`, then
@@ -220,7 +220,7 @@ that runs it needs Screen Recording permission.
 | `Sources/ImperatorFreeGames/FeedDiff.swift` | Which games and giveaways in a fetch are new, and the seen ids to save |
 | `Sources/ImperatorFreeGames/NotificationManager.swift` | Notification authorization, delivery, click handling |
 | `Sources/ImperatorFreeGames/PopoverContentView.swift` | SwiftUI panel layout and controls |
-| `Sources/ImperatorFreeGames/MenuBarPanel.swift` | The panel surface: system popover material, 17.5pt corner, click and Escape dismissal |
+| `Sources/ImperatorFreeGames/MenuBarPanel.swift` | The panel surface: system popover material, 16.75pt continuous corner; closes on a click outside, on Escape and when the app goes to the back |
 | `Sources/ImperatorFreeGames/ZoomPreview.swift` | The larger copy of a row's picture shown while the pointer is on its thumbnail |
 | `Sources/ImperatorFreeGames/AboutPanel.swift` | About panel |
 | `Sources/ImperatorFreeGames/UpdateChecker.swift` | Daily GitHub release check, update row state, one notification per version |
@@ -231,10 +231,9 @@ that runs it needs Screen Recording permission.
 | `BRANDBOOK-EXCEPTIONS.md` | Deliberate deviations from the brandbook, read by its check |
 
 A SwiftPM executable with no dependencies. `LSUIElement` is true, so there is no
-Dock icon and no menu -- the status item is the entire interface. Because
-SwiftPM does not compile asset catalogs, the panel and menu bar icons are
-inline SVG strings decoded through `NSImage(data:)` with `isTemplate = true`, so
-they follow the system appearance.
+Dock icon and no menu -- the status item is the entire interface. The menu bar
+icon and the panel header glyph are one image drawn in code (`StatusItemIcon`)
+with `isTemplate = true`, so they follow the system appearance.
 
 The menu bar panel is drawn by the app, in `MenuBarPanel.swift`, rather than by
 `NSPopover`. `NSPopover` gives no way to set its radius, and neither radius it
@@ -253,9 +252,10 @@ of 16.75pt. Captured the same way, this app's panel matches the system's within
 0.24px.
 
 There is no arrow and no open or close animation, because macOS 27 gives its own
-menu bar panels neither. The panel owns its own dismissal, a global click
-monitor plus an Escape key monitor, which is what `NSPopover`'s `.transient`
-behaviour used to provide.
+menu bar panels neither. The panel owns its own dismissal, which is what
+`NSPopover`'s `.transient` behaviour used to provide: a click outside it, Escape,
+and the app going to the back (Cmd-Tab, or another app coming to the front) all
+close it.
 
 ## License
 

@@ -7,7 +7,9 @@ import AppKit
 /// stroke, 1.7 pt outer radius), with a game controller's marks inside: a plus
 /// and two dots. The plus is as thick as a dot is wide, so the three read as one
 /// set. Brandbook 8.1: 18 x 18 pt, template, `.squareLength` item.
-enum StatusItemIcon {
+///
+/// Nonisolated: AppKit may run the drawing handler on any thread it draws on.
+nonisolated enum StatusItemIcon {
     /// The frame's outer edge, WidgetClock's formula snapped to whole points.
     static func frameRect(size: CGFloat) -> NSRect {
         NSRect(x: ((size - size * (16 / 18)) / 2).rounded(),

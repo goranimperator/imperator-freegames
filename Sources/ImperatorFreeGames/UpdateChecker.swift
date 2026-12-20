@@ -16,8 +16,7 @@ import UserNotifications
 /// The switch and Check Now are UpdateRows, behind the panel's UPDATES
 /// accordion above the footer, because the app has no settings window. Ported
 /// from imperator-dockfolders' UpdateChecker, with two changes for this app:
-/// `ObservableObject` instead of `@Observable`, which is macOS 14 only while
-/// this app still deploys to 13, and no notification delegate of its own,
+/// `ObservableObject` instead of `@Observable`, and no notification delegate of its own,
 /// because NotificationManager already is the delegate and routes update
 /// clicks back through `open(_:)`.
 @MainActor
