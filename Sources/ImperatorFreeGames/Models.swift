@@ -193,7 +193,7 @@ nonisolated enum StoreLink {
     static func url(_ string: String) -> URL? {
         guard let url = URL(string: string),
               url.scheme?.lowercased() == "https",
-              url.host != nil else { return nil }
+              url.host(percentEncoded: false) != nil else { return nil }
         return url
     }
 
@@ -219,7 +219,7 @@ enum PictureURL {
     static func make(_ string: String?) -> URL? {
         guard let string, let url = URL(string: string),
               url.scheme == "https",
-              let host = url.host?.lowercased(),
+              let host = url.host(percentEncoded: false)?.lowercased(),
               allowedHosts.contains(host) else { return nil }
         return url
     }

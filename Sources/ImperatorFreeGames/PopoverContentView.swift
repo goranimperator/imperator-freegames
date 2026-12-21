@@ -227,7 +227,7 @@ struct UpdateRows: View {
                 // Scaling leaves the layout frame at the full 54 pt, so a switch
                 // scaled from its centre sits 12 pt inside the row's right edge.
                 // Anchored trailing, its drawn edge lines up with Check Now's.
-                Toggle("", isOn: $checkForUpdates)
+                Toggle("Check for updates", isOn: $checkForUpdates)
                     .toggleStyle(.switch)
                     .scaleEffect(0.55, anchor: .trailing)
                     .tint(AppColors.brand)
@@ -545,7 +545,7 @@ struct LaunchAtLoginToggle: View {
                 .lineLimit(1)
                 .fixedSize()
             // A binding with an action, never onChange: the click is the only write.
-            Toggle("", isOn: Binding(get: { isOn }, set: { login.set($0) }))
+            Toggle("Open at Login", isOn: Binding(get: { isOn }, set: { login.set($0) }))
                 .toggleStyle(.switch)
                 .scaleEffect(0.55, anchor: .leading)
                 .tint(AppColors.brand)
@@ -562,9 +562,11 @@ struct LaunchAtLoginToggle: View {
 /// Brand book 7.1: full opacity at rest, 0.7 only while pressed. No hover state
 /// anywhere: no tint, no dimming, no animation.
 struct PressedButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(.primary)
-            .opacity(configuration.isPressed ? 0.7 : 1.0)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1.0) : 0.4)
     }
 }

@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
         UserDefaults.standard.set(0, forKey: "AppleAccentColor")
-        ProcessInfo.processInfo.setValue("Imperator FreeGames", forKey: "processName")
+        ProcessInfo.processInfo.processName = "Imperator FreeGames"
 
         // `make readme-screenshot` starts a second copy with --open-panel. That copy
         // opens the panel once the feed is in, prints its window number for

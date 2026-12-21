@@ -24,9 +24,9 @@ final class GameStore: ObservableObject {
 
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let appDir = appSupport.appendingPathComponent("Imperator FreeGames")
+        let appDir = appSupport.appending(path: "Imperator FreeGames", directoryHint: .checkFileSystem)
         try? FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
-        stateURL = appDir.appendingPathComponent("state.json")
+        stateURL = appDir.appending(path: "state.json", directoryHint: .checkFileSystem)
         loadState()
     }
 
@@ -79,7 +79,7 @@ final class GameStore: ObservableObject {
     }
 
     private func loadState() {
-        guard FileManager.default.fileExists(atPath: stateURL.path),
+        guard FileManager.default.fileExists(atPath: stateURL.fileSystemPath),
               let data = try? Data(contentsOf: stateURL),
               let state = try? JSONDecoder().decode(PersistedState.self, from: data) else { return }
         seenIds = state.seen

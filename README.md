@@ -224,6 +224,7 @@ that runs it needs Screen Recording permission.
 | `Sources/ImperatorFreeGames/ZoomPreview.swift` | The larger copy of a row's picture shown while the pointer is on its thumbnail |
 | `Sources/ImperatorFreeGames/AboutPanel.swift` | About panel |
 | `Sources/ImperatorFreeGames/UpdateChecker.swift` | Daily GitHub release check, update row state, one notification per version |
+| `Sources/ImperatorFreeGames/URL+FileSystemPath.swift` | `URL.fileSystemPath`: a path as the old `path` property gave it, decoded and with no trailing slash |
 | `Sources/ImperatorFreeGames/AppColors.swift` | Brand colours |
 | `Sources/ImperatorFreeGames/StatusItemIcon.swift` | The menu bar and header glyph: the shared Imperator frame with a plus and two dots |
 | `Resources/` | `Info.plist`, app icon, panel screenshot for this README |
