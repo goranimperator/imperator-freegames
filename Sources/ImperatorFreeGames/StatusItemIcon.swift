@@ -9,6 +9,10 @@ import AppKit
 /// set. Brandbook 8.1: 18 x 18 pt, template, `.squareLength` item.
 ///
 /// Nonisolated: AppKit may run the drawing handler on any thread it draws on.
+///
+/// Drawn rather than an SF Symbol: this is the app's own mark, in the menu bar and the
+/// panel header, and it has to read as this app at a glance (brandbook 8.1). The nearest
+/// symbol, `gamecontroller`, would make it look like RetroPong or any game (D-88, Goran 2026-12-21).
 nonisolated enum StatusItemIcon {
     /// The frame's outer edge, WidgetClock's formula snapped to whole points.
     static func frameRect(size: CGFloat) -> NSRect {
